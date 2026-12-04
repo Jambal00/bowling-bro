@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-11-20 20:06">
+<meta name="bb-version" content="2026-12-03 21:35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -103,6 +103,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .game-details .stat-line { display: flex; justify-content: space-between; padding: 3px 0; font-size: 12px; color: #444; }
 .history-item { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 13px; }
 .small-link { font-size: 12px; color: #2f6fed; background: none; border: none; padding: 0; cursor: pointer; }
+.mode-back-row { margin: 0 0 8px; }
+.mode-back-row .mode-back { font-size: 14px; padding: 4px 0; }
 /* compact scoring screen: everything from the scoresheet to the frame buttons fits one phone screen */
 body.in-game .app { padding: 8px 12px 10px; }
 body.in-game .header { margin-bottom: 6px; }
@@ -810,6 +812,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
 
   <!-- GAME VIEW -->
   <div id="view-game" class="hidden">
+    <div class="mode-back-row"><button type="button" class="small-link mode-back">&lsaquo; Change scoring method</button></div>
     <div class="card">
       <div class="scoresheet" id="scoresheet"></div>
       <div class="score-row">
@@ -885,6 +888,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
 
   <!-- SCORES-ONLY VIEW -->
   <div id="view-scores" class="hidden">
+    <div class="mode-back-row"><button type="button" class="small-link mode-back">&lsaquo; Change scoring method</button></div>
     <div class="card">
       <h2 id="night-title">Tonight's scores</h2>
       <p id="night-sub" style="font-size:12px;color:#6b6b6b;margin:-4px 0 10px;"></p>
@@ -913,6 +917,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   <!-- PHOTO VIEW -->
   <div id="view-photo" class="hidden">
     <div id="photo-home">
+      <div class="mode-back-row"><button type="button" class="small-link mode-back">&lsaquo; Change scoring method</button></div>
       <div class="card">
         <h2 id="photo-title">Tonight's games</h2>
         <p id="photo-sub" style="font-size:12px;color:#6b6b6b;margin:-4px 0 10px;"></p>
@@ -3445,6 +3450,35 @@ function resetSeries(){
   showView("setup");
   updateSetupPrimaryButton();
 }
+// ---------- change scoring method: leave a night just started in the wrong mode ----------
+// Back to the Bowl (setup) screen with the league/practice, center and lanes kept, so another
+// method can be picked. Any games already in this night are removed, after a confirm.
+function nightGameCount(){
+  if (nightActive()) return state.night.scores.length;
+  if (photoActive()) return state.photoNight.games.length;
+  return (state.games || []).filter(function(g){ return g.frames && g.frames.some(function(f){ return f.balls && f.balls.length; }); }).length;
+}
+function cancelNight(){
+  var n = nightGameCount();
+  if (n && !confirm("Go back and pick another scoring method? This removes the " + plural(n, "game") + " in this night.")) return;
+  var gone = [];
+  if (nightActive() && state.night.saved) gone.push(state.night.id);
+  if (photoActive() && state.photoNight.saved) gone.push(state.photoNight.id);
+  if (state.savedSeriesId) gone.push(state.savedSeriesId);
+  gone.forEach(function(id){
+    state.seriesHistory = state.seriesHistory.filter(function(h){ return h.id !== id; });
+    if (cloud.col) cloud.col.doc(id).delete().then(null, function(){});
+  });
+  state.night = null; state.photoNight = null; state.savedSeriesId = null;
+  state.games = []; state.setupDone = false;
+  returnView = null;
+  document.getElementById("save-status").textContent = "";
+  saveState();
+  if (gone.length) renderHistory();
+  showView("setup");
+  updateSetupPrimaryButton();
+}
+document.querySelectorAll(".mode-back").forEach(function(b){ b.addEventListener("click", cancelNight); });
 document.getElementById("new-series-btn").addEventListener("click", function(){
   resetSeries();
 });
