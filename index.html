@@ -38,6 +38,22 @@ body {
 }
 .card h2 { font-size: 14px; margin: 0 0 10px; color: #1a1a1a; }
 /* Set your goals: closed until tapped */
+/* feedback: a pill at the bottom right of Home, a sheet with the form, and Pete's inbox */
+#fb-fab { display: none; position: fixed; z-index: 57; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); align-items: center; gap: 7px; background: #fff; color: #1a1a1a; border: 1px solid rgba(0,0,0,0.12); border-radius: 999px; padding: 9px 14px 9px 12px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; }
+body.on-home #fb-fab { display: inline-flex; }
+body.theme-preview #fb-fab, body:has(#team-pill:not(.hidden)) #fb-fab, body:has(#update-pill:not(.hidden)) #fb-fab, body:has(#wizard:not(.hidden)) #fb-fab, body:has(#auth-gate:not(.hidden)) #fb-fab { display: none; }
+#fb-msg, #fb-contact { font: inherit; font-size: 16px; }
+.fb-seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.fb-seg button { flex: 1 1 auto; border-radius: 999px; padding: 9px 12px; font-size: 14px; background: #f4f3ee; border: 1px solid #dcd9cc; color: #1a1a1a; }
+.fb-seg button[aria-pressed="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+.fb-label { display: block; font-size: 13px; font-weight: 700; color: #333; margin: 0 0 6px; }
+.fb-item { background: #fff; border: 1px solid #e2e0d5; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.fb-item.fb-new { border-color: #2f6fed; box-shadow: 0 0 0 1px #2f6fed inset; }
+.fb-kind { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; background: #efe8ff; color: #5b2fb8; }
+.fb-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.fb-actions button, .fb-actions a { font-size: 13px; padding: 7px 10px; border-radius: 8px; }
+.fb-actions a { display: inline-block; background: #f4f3ee; border: 1px solid #dcd9cc; color: #1a1a1a; text-decoration: none; }
+.fb-actions button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 #update-pill { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 62px); background: #1a1a1a; color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.28); white-space: nowrap; cursor: pointer; }
 .goal-set summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 28px; }
 .goal-set summary::-webkit-details-marker { display: none; }
@@ -685,6 +701,47 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <button class="primary full" id="install-close-btn">Got it</button>
   </div>
 </div>
+<div id="fb-sheet" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:62;display:flex;align-items:flex-end;justify-content:center;">
+  <form id="fb-form" role="dialog" aria-modal="true" aria-labelledby="fb-title" style="background:#fff;width:100%;max-width:420px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom, 0px));box-sizing:border-box;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 4px;">
+      <h2 id="fb-title" style="font-size:18px;margin:0;">Send feedback</h2>
+      <button type="button" id="fb-close" aria-label="Close" style="border:0;background:none;font-size:22px;line-height:1;padding:4px 6px;">&times;</button>
+    </div>
+    <p style="font-size:13px;color:#555;margin:0 0 14px;line-height:1.45;">Bowling Bro' is a work in progress. Ask a question or tell Pete what would make it better.</p>
+    <div id="fb-fields">
+      <span class="fb-label" id="fb-kind-label">This is a…</span>
+      <div class="fb-seg" role="group" aria-labelledby="fb-kind-label" id="fb-kind">
+        <button type="button" data-v="question" aria-pressed="false">Question</button>
+        <button type="button" data-v="suggestion" aria-pressed="true">Suggestion</button>
+        <button type="button" data-v="problem" aria-pressed="false">Something's not working</button>
+      </div>
+      <label class="fb-label" for="fb-msg" id="fb-msg-label">Your suggestion</label>
+      <textarea id="fb-msg" rows="5" maxlength="4000" placeholder="What would make the app better for you?" style="width:100%;box-sizing:border-box;margin:0 0 14px;"></textarea>
+      <span class="fb-label" id="fb-reply-label">Want to hear back from Pete?</span>
+      <div class="fb-seg" role="group" aria-labelledby="fb-reply-label" id="fb-reply">
+        <button type="button" data-v="yes" aria-pressed="true">Yes, please</button>
+        <button type="button" data-v="no" aria-pressed="false">No need</button>
+      </div>
+      <div id="fb-how-wrap">
+        <span class="fb-label" id="fb-via-label">How should he reach you?</span>
+        <div class="fb-seg" role="group" aria-labelledby="fb-via-label" id="fb-via">
+          <button type="button" data-v="email" aria-pressed="true">Email</button>
+          <button type="button" data-v="text" aria-pressed="false">Text</button>
+        </div>
+        <label class="fb-label" for="fb-contact" id="fb-contact-label">Your email</label>
+        <input type="text" id="fb-contact" autocomplete="email" inputmode="email" style="width:100%;box-sizing:border-box;margin:0 0 14px;" />
+      </div>
+      <p id="fb-err" style="font-size:13px;color:#b3261e;margin:0 0 10px;min-height:0;"></p>
+      <button type="submit" class="primary full" id="fb-send">Send to Pete</button>
+    </div>
+    <div id="fb-done" class="hidden" style="text-align:center;padding:10px 0 4px;">
+      <p style="font-size:16px;font-weight:700;margin:0 0 6px;">Thanks! Pete has it.</p>
+      <p id="fb-done-note" style="font-size:14px;color:#444;margin:0 0 16px;line-height:1.45;"></p>
+      <button type="button" class="full" id="fb-done-close">Done</button>
+    </div>
+  </form>
+</div>
+<button id="fb-fab" type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>Feedback</button>
 <div id="home-bg" class="hidden"><div class="home-stage" id="home-stage"></div></div>
 <button id="update-pill" class="hidden" type="button">New version available · Tap to refresh</button>
 <button id="team-pill" class="hidden" type="button"></button>
@@ -718,6 +775,8 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <button id="menu-goals-btn">Your Goals</button>
         <button id="menu-arsenal-btn">Your Arsenal</button>
         <button id="header-profile-btn">Profile</button>
+        <button id="menu-feedback-btn">Send feedback</button>
+        <button id="menu-fbinbox-btn" class="hidden">Feedback inbox</button>
         <button id="menu-install-btn">Add to Home Screen</button>
         <button id="menu-auth-btn">Sign in</button>
       </div>
@@ -1155,6 +1214,16 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div style="flex:3;"></div>
   </div>
 
+  <!-- FEEDBACK INBOX (Pete only) -->
+  <div id="view-feedback" class="hidden">
+    <div class="fb-seg" role="group" aria-label="Show" id="fbi-filter" style="margin-top:4px;">
+      <button type="button" data-v="open" aria-pressed="true">Open</button>
+      <button type="button" data-v="all" aria-pressed="false">All</button>
+    </div>
+    <p id="fbi-status" style="font-size:13px;color:#555;margin:0 0 10px;"></p>
+    <div id="fbi-list"></div>
+  </div>
+
   <!-- YOUR LEAGUE VIEW (league-sheet members only) -->
   <div id="view-league" class="hidden">
     <div id="league-body"></div>
@@ -1316,7 +1385,7 @@ function setPlaceLabel(viewName){
   document.getElementById("place-label").textContent = text;
   document.getElementById("place-label").parentNode.classList.toggle("brand", text === "Bowling Bro'");
 }
-var views = ["home","setup","game","scores","photo","summary","history","league","goals","arsenal","profile"];
+var views = ["home","setup","game","scores","photo","summary","history","league","goals","arsenal","profile","feedback"];
 function showView(name){
   views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("hidden", v!==name); });
   document.body.classList.toggle("in-game", name==="game");
@@ -1337,7 +1406,7 @@ function showView(name){
   document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
   setPlaceLabel(name);
   if (name!=="game"){
-    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", league:"Your League", goals:"Your Goals", arsenal:"Your Arsenal", profile:"Profile"};
+    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", league:"Your League", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
     document.getElementById("game-label").textContent = labels[name] || "";
   }
   svNote(name);
@@ -7381,6 +7450,202 @@ setInterval(svFlush, 60000);
 // page now and then (and whenever it comes back into view); if that copy's marker differs, a button
 // offers to load it. Nothing changes until the bowler taps it.
 var APP_VERSION = (document.querySelector('meta[name="bb-version"]') || {}).content || "";
+
+// ---------- feedback ----------
+// Anyone can send Pete a question, a suggestion or a problem from the Home pill or the menu. It goes to
+// the bb_feedback table (anyone may add a row; only Pete can read them). Without a connection it waits
+// on the phone in state.feedbackOutbox and goes up on the next open. Pete sees everything in
+// Feedback inbox (menu), where he marks each one read, replied, on the story map or closed.
+var FB_ADMIN_EMAIL = "pete@productdna.net";
+var fbSheet = document.getElementById("fb-sheet");
+var fbPick = { kind: "suggestion", reply: "yes", via: "email" };
+var fbPrompts = {
+  question:   ["Your question", "What would you like to know?"],
+  suggestion: ["Your suggestion", "What would make the app better for you?"],
+  problem:    ["What's not working?", "What happened, and what did you expect?"]
+};
+function fbSeg(id, key){
+  var el = document.getElementById(id);
+  [].forEach.call(el.querySelectorAll("button"), function(b){
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === fbPick[key]));
+  });
+}
+function fbIsAdmin(){ return !!(sbUser && String(sbUser.email || "").toLowerCase() === FB_ADMIN_EMAIL); }
+function fbCurrentView(){
+  for (var i = 0; i < views.length; i++){
+    var el = document.getElementById("view-" + views[i]);
+    if (el && !el.classList.contains("hidden")) return views[i];
+  }
+  return "";
+}
+function fbRefreshForm(){
+  fbSeg("fb-kind", "kind"); fbSeg("fb-reply", "reply"); fbSeg("fb-via", "via");
+  document.getElementById("fb-msg-label").textContent = fbPrompts[fbPick.kind][0];
+  document.getElementById("fb-msg").placeholder = fbPrompts[fbPick.kind][1];
+  document.getElementById("fb-how-wrap").classList.toggle("hidden", fbPick.reply !== "yes");
+  var c = document.getElementById("fb-contact"), email = fbPick.via === "email";
+  document.getElementById("fb-contact-label").textContent = email ? "Your email" : "Your cell number";
+  c.type = email ? "email" : "tel";
+  c.setAttribute("inputmode", email ? "email" : "tel");
+  c.setAttribute("autocomplete", email ? "email" : "tel");
+  c.placeholder = email ? "you@example.com" : "(555) 555-5555";
+  var saved = (state.profile && state.profile[email ? "fbEmail" : "fbPhone"]) || "";
+  if (!c.dataset.touched || c.dataset.via !== fbPick.via){
+    c.value = saved || (email && sbUser && sbUser.email) || "";
+    c.dataset.via = fbPick.via; c.dataset.touched = "";
+  }
+}
+function openFeedback(){
+  fbPick = { kind: "suggestion", reply: "yes", via: (state.profile && state.profile.fbVia) || "email" };
+  document.getElementById("fb-msg").value = "";
+  document.getElementById("fb-contact").dataset.touched = "";
+  document.getElementById("fb-contact").dataset.via = "";
+  document.getElementById("fb-err").textContent = "";
+  document.getElementById("fb-fields").classList.remove("hidden");
+  document.getElementById("fb-done").classList.add("hidden");
+  fbSheet.dataset.from = fbCurrentView();
+  fbRefreshForm();
+  fbSheet.classList.remove("hidden");
+  setTimeout(function(){ document.getElementById("fb-msg").focus(); }, 60);
+}
+function closeFeedback(){ fbSheet.classList.add("hidden"); }
+["fb-kind", "fb-reply", "fb-via"].forEach(function(id){
+  var key = { "fb-kind": "kind", "fb-reply": "reply", "fb-via": "via" }[id];
+  document.getElementById(id).addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    fbPick[key] = b.getAttribute("data-v"); fbRefreshForm();
+  });
+});
+document.getElementById("fb-contact").addEventListener("input", function(){ this.dataset.touched = "1"; });
+document.getElementById("fb-fab").addEventListener("click", function(e){ e.stopPropagation(); openFeedback(); });
+document.getElementById("menu-feedback-btn").addEventListener("click", function(){ openFeedback(); });
+document.getElementById("fb-close").addEventListener("click", closeFeedback);
+document.getElementById("fb-done-close").addEventListener("click", closeFeedback);
+fbSheet.addEventListener("click", function(e){ if (e.target === fbSheet) closeFeedback(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !fbSheet.classList.contains("hidden")) closeFeedback(); });
+
+function fbLeagueName(){
+  try { if (sheetLg && sheetLg.data && sheetLg.data.name) return sheetLg.data.name; } catch (err) {}
+  var lg = (state.profile && state.profile.leagues || []).filter(function(l){ return l.status !== "past"; })[0];
+  return lg ? lg.name : "";
+}
+function fbSendRow(row){
+  if (!sb) return Promise.reject(new Error("offline"));
+  return sb.from("bb_feedback").insert(row).then(function(r){ if (r && r.error) throw r.error; return r; });
+}
+function fbFlush(){
+  var box = state.feedbackOutbox;
+  if (!sb || !Array.isArray(box) || !box.length) return;
+  var row = box[0];
+  fbSendRow(row).then(function(){
+    state.feedbackOutbox = (state.feedbackOutbox || []).filter(function(x){ return x !== row; });
+    saveState(); fbFlush();
+  }).catch(function(){});
+}
+document.getElementById("fb-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var msg = document.getElementById("fb-msg").value.trim(), err = document.getElementById("fb-err");
+  var contact = document.getElementById("fb-contact").value.trim();
+  err.textContent = "";
+  if (!msg){ err.textContent = "Write a few words first."; document.getElementById("fb-msg").focus(); return; }
+  if (fbPick.reply === "yes"){
+    if (fbPick.via === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)){ err.textContent = "That email doesn't look right."; document.getElementById("fb-contact").focus(); return; }
+    if (fbPick.via === "text" && contact.replace(/\D/g, "").length < 10){ err.textContent = "Add a 10-digit cell number so Pete can text you."; document.getElementById("fb-contact").focus(); return; }
+    if (state.profile){ state.profile[fbPick.via === "email" ? "fbEmail" : "fbPhone"] = contact; state.profile.fbVia = fbPick.via; }
+  }
+  var row = {
+    kind: fbPick.kind, message: msg,
+    reply_wanted: fbPick.reply === "yes",
+    reply_via: fbPick.reply === "yes" ? fbPick.via : null,
+    reply_to: fbPick.reply === "yes" ? contact : null,
+    name: (state.profile && state.profile.name) || "",
+    account_email: (sbUser && sbUser.email) || null,
+    league: fbLeagueName(),
+    from_screen: fbSheet.dataset.from || "",
+    app_version: APP_VERSION
+  };
+  var btn = document.getElementById("fb-send"); btn.disabled = true; btn.textContent = "Sending…";
+  function done(note){
+    btn.disabled = false; btn.textContent = "Send to Pete";
+    document.getElementById("fb-fields").classList.add("hidden");
+    document.getElementById("fb-done").classList.remove("hidden");
+    document.getElementById("fb-done-note").textContent = note;
+  }
+  var reply = row.reply_wanted ? ("He'll get back to you by " + (row.reply_via === "text" ? "text." : "email.")) : "Thanks for helping make the app better.";
+  fbSendRow(row).then(function(){ saveState(); done(reply); })
+    .catch(function(){
+      if (!Array.isArray(state.feedbackOutbox)) state.feedbackOutbox = [];
+      state.feedbackOutbox.push(row); saveState();
+      done("You're offline right now, so it's saved on your phone and will go to Pete as soon as you're connected. " + reply);
+    });
+});
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") fbFlush(); });
+setTimeout(fbFlush, 4000);
+
+// ----- Pete's inbox -----
+var fbiFilter = "open", fbiRows = [];
+var FB_STATUS = [["read", "Read"], ["replied", "Replied"], ["on_map", "On story map"], ["closed", "Closed"]];
+var FB_KIND = { question: "Question", suggestion: "Suggestion", problem: "Not working" };
+function fbEsc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function fbAdminMenu(){
+  var btn = document.getElementById("menu-fbinbox-btn");
+  btn.classList.toggle("hidden", !fbIsAdmin());
+  if (!fbIsAdmin() || !sb) return;
+  sb.from("bb_feedback").select("id", { count: "exact", head: true }).eq("status", "new").then(function(r){
+    var n = (r && r.count) || 0;
+    btn.textContent = n ? "Feedback inbox (" + n + " new)" : "Feedback inbox";
+  });
+}
+function openFeedbackInbox(){
+  if (!fbIsAdmin()) return;
+  showView("feedback");
+  document.getElementById("fbi-status").textContent = "Loading…";
+  sb.from("bb_feedback").select("*").order("created_at", { ascending: false }).limit(300).then(function(r){
+    if (r.error){ document.getElementById("fbi-status").textContent = "Couldn't load feedback: " + r.error.message; return; }
+    fbiRows = r.data || []; renderFeedbackInbox();
+  });
+}
+function renderFeedbackInbox(){
+  var rows = fbiRows.filter(function(x){ return fbiFilter === "all" || (x.status !== "closed" && x.status !== "on_map"); });
+  var newCount = fbiRows.filter(function(x){ return x.status === "new"; }).length;
+  document.getElementById("fbi-status").textContent = fbiRows.length
+    ? (newCount ? newCount + " new · " : "") + rows.length + " shown of " + fbiRows.length
+    : "Nothing yet. Feedback from bowlers shows up here.";
+  [].forEach.call(document.querySelectorAll("#fbi-filter button"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === fbiFilter)); });
+  document.getElementById("fbi-list").innerHTML = rows.map(function(x){
+    var when = new Date(x.created_at), whenTxt = when.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " + when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    var who = fbEsc(x.name || x.account_email || "Someone") + (x.league ? " · " + fbEsc(x.league) : "");
+    var reply = "";
+    if (x.reply_wanted && x.reply_to){
+      var href = x.reply_via === "text" ? "sms:" + x.reply_to.replace(/[^\d+]/g, "") : "mailto:" + encodeURIComponent(x.reply_to) + "?subject=" + encodeURIComponent("Re: your Bowling Bro' " + (FB_KIND[x.kind] || "feedback").toLowerCase());
+      reply = '<a href="' + fbEsc(href) + '">' + (x.reply_via === "text" ? "Text " : "Email ") + fbEsc(x.reply_to) + '</a>';
+    }
+    var acts = FB_STATUS.map(function(st){ return '<button type="button" data-id="' + x.id + '" data-st="' + st[0] + '" aria-pressed="' + (x.status === st[0]) + '">' + st[1] + '</button>'; }).join("");
+    return '<div class="fb-item' + (x.status === "new" ? " fb-new" : "") + '">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><span class="fb-kind">' + fbEsc(FB_KIND[x.kind] || x.kind) + '</span><span style="font-size:12px;color:#666;">' + whenTxt + '</span></div>' +
+      '<div style="font-size:13px;color:#444;margin:6px 0 4px;">' + who + '</div>' +
+      '<div style="font-size:15px;line-height:1.45;white-space:pre-wrap;">' + fbEsc(x.message) + '</div>' +
+      '<div style="font-size:12px;color:#666;margin-top:6px;">' + (x.reply_wanted ? "Wants a reply by " + (x.reply_via === "text" ? "text" : "email") : "No reply needed") + (x.from_screen ? " · sent from " + fbEsc(x.from_screen) : "") + '</div>' +
+      '<div class="fb-actions">' + reply + acts + '</div></div>';
+  }).join("");
+}
+document.getElementById("fbi-filter").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return; fbiFilter = b.getAttribute("data-v"); renderFeedbackInbox();
+});
+document.getElementById("fbi-list").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-st]"); if (!b || !sb) return;
+  var id = Number(b.getAttribute("data-id")), st = b.getAttribute("data-st");
+  var row = fbiRows.filter(function(x){ return x.id === id; })[0]; if (!row) return;
+  if (row.status === st) st = "read";   // tap the lit one again to undo
+  var was = row.status; row.status = st; renderFeedbackInbox();
+  sb.from("bb_feedback").update({ status: st, updated_at: new Date().toISOString() }).eq("id", id).then(function(r){
+    if (r && r.error){ row.status = was; renderFeedbackInbox(); }
+    fbAdminMenu();
+  });
+});
+document.getElementById("menu-fbinbox-btn").addEventListener("click", openFeedbackInbox);
+document.getElementById("menu-btn").addEventListener("click", function(){ setTimeout(fbAdminMenu, 0); });
+
 var updateSeen = false;
 function checkForUpdate(){
   if (updateSeen || !APP_VERSION || !/^https?:$/.test(location.protocol) || !window.fetch) return;
