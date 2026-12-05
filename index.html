@@ -46,6 +46,8 @@ body.theme-preview #fb-fab, body:has(#team-pill:not(.hidden)) #fb-fab, body:has(
 .fb-seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
 .fb-seg button { flex: 1 1 auto; border-radius: 999px; padding: 9px 12px; font-size: 14px; background: #f4f3ee; border: 1px solid #dcd9cc; color: #1a1a1a; }
 .fb-seg button[aria-pressed="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+.fb-seg.fb-one { flex-wrap: nowrap; }
+.fb-seg.fb-one button { flex: 1 1 0; min-width: 0; padding: 9px 6px; }
 .fb-label { display: block; font-size: 13px; font-weight: 700; color: #333; margin: 0 0 6px; }
 .fb-item { background: #fff; border: 1px solid #e2e0d5; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
 .fb-item.fb-new { border-color: #2f6fed; box-shadow: 0 0 0 1px #2f6fed inset; }
@@ -54,6 +56,9 @@ body.theme-preview #fb-fab, body:has(#team-pill:not(.hidden)) #fb-fab, body:has(
 .fb-actions button, .fb-actions a { font-size: 13px; padding: 7px 10px; border-radius: 8px; }
 .fb-actions a { display: inline-block; background: #f4f3ee; border: 1px solid #dcd9cc; color: #1a1a1a; text-decoration: none; }
 .fb-actions button[aria-pressed="true"] { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.fb-state { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 9px; background: #f4f3ee; color: #333; }
+.fb-state.s-replied, .fb-state.s-on_map { background: #e1eedf; color: #2d6a2b; }
+.fb-state.s-waiting { background: #fdeec4; color: #7a5300; }
 #update-pill { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 62px); background: #1a1a1a; color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,0.28); white-space: nowrap; cursor: pointer; }
 .goal-set summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 28px; }
 .goal-set summary::-webkit-details-marker { display: none; }
@@ -709,11 +714,10 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     </div>
     <p style="font-size:13px;color:#555;margin:0 0 14px;line-height:1.45;">Bowling Bro' is a work in progress. Ask a question or tell Pete what would make it better.</p>
     <div id="fb-fields">
-      <span class="fb-label" id="fb-kind-label">This is a…</span>
-      <div class="fb-seg" role="group" aria-labelledby="fb-kind-label" id="fb-kind">
+      <div class="fb-seg fb-one" role="group" aria-label="Type of feedback" id="fb-kind">
         <button type="button" data-v="question" aria-pressed="false">Question</button>
         <button type="button" data-v="suggestion" aria-pressed="true">Suggestion</button>
-        <button type="button" data-v="problem" aria-pressed="false">Something's not working</button>
+        <button type="button" data-v="problem" aria-pressed="false">Problem</button>
       </div>
       <label class="fb-label" for="fb-msg" id="fb-msg-label">Your suggestion</label>
       <textarea id="fb-msg" rows="5" maxlength="4000" placeholder="What would make the app better for you?" style="width:100%;box-sizing:border-box;margin:0 0 14px;"></textarea>
@@ -775,10 +779,9 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <button id="menu-goals-btn">Your Goals</button>
         <button id="menu-arsenal-btn">Your Arsenal</button>
         <button id="header-profile-btn">Profile</button>
-        <button id="menu-feedback-btn">Send feedback</button>
-        <button id="menu-fbinbox-btn" class="hidden">Feedback inbox</button>
         <button id="menu-install-btn">Add to Home Screen</button>
         <button id="menu-auth-btn">Sign in</button>
+        <button id="menu-feedback-btn">Feedback</button>
       </div>
     </div>
   </div>
@@ -1214,14 +1217,26 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div style="flex:3;"></div>
   </div>
 
-  <!-- FEEDBACK INBOX (Pete only) -->
+  <!-- FEEDBACK: everyone sees what they've sent; Pete also gets the inbox of everyone's -->
   <div id="view-feedback" class="hidden">
-    <div class="fb-seg" role="group" aria-label="Show" id="fbi-filter" style="margin-top:4px;">
-      <button type="button" data-v="open" aria-pressed="true">Open</button>
-      <button type="button" data-v="all" aria-pressed="false">All</button>
+    <button class="primary full" id="fb-new-btn" style="margin:4px 0 14px;">Ask a question or make a suggestion</button>
+    <div class="fb-seg hidden" role="group" aria-label="Show" id="fb-tabs">
+      <button type="button" data-v="mine" aria-pressed="true">Yours</button>
+      <button type="button" data-v="inbox" aria-pressed="false" id="fb-tab-inbox">Inbox</button>
     </div>
-    <p id="fbi-status" style="font-size:13px;color:#555;margin:0 0 10px;"></p>
-    <div id="fbi-list"></div>
+    <div id="fb-mine-wrap">
+      <h2 style="font-size:16px;margin:4px 0 4px;">What you've sent</h2>
+      <p id="fbm-status" style="font-size:13px;color:#555;margin:0 0 10px;"></p>
+      <div id="fbm-list"></div>
+    </div>
+    <div id="fb-inbox-wrap" class="hidden">
+      <div class="fb-seg" role="group" aria-label="Show" id="fbi-filter">
+        <button type="button" data-v="open" aria-pressed="true">Open</button>
+        <button type="button" data-v="all" aria-pressed="false">All</button>
+      </div>
+      <p id="fbi-status" style="font-size:13px;color:#555;margin:0 0 10px;"></p>
+      <div id="fbi-list"></div>
+    </div>
   </div>
 
   <!-- YOUR LEAGUE VIEW (league-sheet members only) -->
@@ -1396,6 +1411,7 @@ function showView(name){
   document.getElementById("menu-goals-btn").classList.toggle("hidden", name==="goals");
   document.getElementById("menu-team-btn").classList.toggle("hidden", name==="league" || !inSheetLeague());
   document.getElementById("menu-arsenal-btn").classList.toggle("hidden", name==="arsenal");
+  document.getElementById("menu-feedback-btn").classList.toggle("hidden", name==="feedback");
   var onHome = name === "home";
   document.body.classList.toggle("on-home", onHome);
   document.documentElement.classList.toggle("on-home", onHome);
@@ -7452,21 +7468,28 @@ setInterval(svFlush, 60000);
 var APP_VERSION = (document.querySelector('meta[name="bb-version"]') || {}).content || "";
 
 // ---------- feedback ----------
-// Anyone can send Pete a question, a suggestion or a problem from the Home pill or the menu. It goes to
-// the bb_feedback table (anyone may add a row; only Pete can read them). Without a connection it waits
-// on the phone in state.feedbackOutbox and goes up on the next open. Pete sees everything in
-// Feedback inbox (menu), where he marks each one read, replied, on the story map or closed.
+// Feedback (the Home pill, and always the last item in the menu) opens the Feedback screen: what this
+// bowler has sent, with where each one stands, and a button for a new one. Someone who has never sent
+// any goes straight to the form. Rows go to bb_feedback: anyone may add one, a bowler can read their
+// own, and only Pete can read everyone's and set the status. Without a connection a row waits on the
+// phone in state.feedbackOutbox and goes up on the next open. Pete's screen adds the Inbox tab.
 var FB_ADMIN_EMAIL = "pete@productdna.net";
 var fbSheet = document.getElementById("fb-sheet");
 var fbPick = { kind: "suggestion", reply: "yes", via: "email" };
 var fbPrompts = {
   question:   ["Your question", "What would you like to know?"],
   suggestion: ["Your suggestion", "What would make the app better for you?"],
-  problem:    ["What's not working?", "What happened, and what did you expect?"]
+  problem:    ["What's the problem?", "What happened, and what did you expect?"]
 };
+var FB_KIND = { question: "Question", suggestion: "Suggestion", problem: "Problem" };
+var FB_MINE_STATE = { waiting: "Waiting to send", "new": "Sent", read: "Pete has read it", replied: "Pete replied", on_map: "On the story map", closed: "Closed" };
+function fbEsc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function fbWhen(iso){
+  var d = new Date(iso); if (isNaN(d)) return "";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
 function fbSeg(id, key){
-  var el = document.getElementById(id);
-  [].forEach.call(el.querySelectorAll("button"), function(b){
+  [].forEach.call(document.getElementById(id).querySelectorAll("button"), function(b){
     b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === fbPick[key]));
   });
 }
@@ -7489,13 +7512,13 @@ function fbRefreshForm(){
   c.setAttribute("inputmode", email ? "email" : "tel");
   c.setAttribute("autocomplete", email ? "email" : "tel");
   c.placeholder = email ? "you@example.com" : "(555) 555-5555";
-  var saved = (state.profile && state.profile[email ? "fbEmail" : "fbPhone"]) || "";
   if (!c.dataset.touched || c.dataset.via !== fbPick.via){
+    var saved = (state.profile && state.profile[email ? "fbEmail" : "fbPhone"]) || "";
     c.value = saved || (email && sbUser && sbUser.email) || "";
     c.dataset.via = fbPick.via; c.dataset.touched = "";
   }
 }
-function openFeedback(){
+function openFeedbackForm(from){
   fbPick = { kind: "suggestion", reply: "yes", via: (state.profile && state.profile.fbVia) || "email" };
   document.getElementById("fb-msg").value = "";
   document.getElementById("fb-contact").dataset.touched = "";
@@ -7503,12 +7526,12 @@ function openFeedback(){
   document.getElementById("fb-err").textContent = "";
   document.getElementById("fb-fields").classList.remove("hidden");
   document.getElementById("fb-done").classList.add("hidden");
-  fbSheet.dataset.from = fbCurrentView();
+  fbSheet.dataset.from = from || fbCurrentView();
   fbRefreshForm();
   fbSheet.classList.remove("hidden");
   setTimeout(function(){ document.getElementById("fb-msg").focus(); }, 60);
 }
-function closeFeedback(){ fbSheet.classList.add("hidden"); }
+function closeFeedbackForm(){ fbSheet.classList.add("hidden"); }
 ["fb-kind", "fb-reply", "fb-via"].forEach(function(id){
   var key = { "fb-kind": "kind", "fb-reply": "reply", "fb-via": "via" }[id];
   document.getElementById(id).addEventListener("click", function(e){
@@ -7517,12 +7540,10 @@ function closeFeedback(){ fbSheet.classList.add("hidden"); }
   });
 });
 document.getElementById("fb-contact").addEventListener("input", function(){ this.dataset.touched = "1"; });
-document.getElementById("fb-fab").addEventListener("click", function(e){ e.stopPropagation(); openFeedback(); });
-document.getElementById("menu-feedback-btn").addEventListener("click", function(){ openFeedback(); });
-document.getElementById("fb-close").addEventListener("click", closeFeedback);
-document.getElementById("fb-done-close").addEventListener("click", closeFeedback);
-fbSheet.addEventListener("click", function(e){ if (e.target === fbSheet) closeFeedback(); });
-document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !fbSheet.classList.contains("hidden")) closeFeedback(); });
+document.getElementById("fb-close").addEventListener("click", closeFeedbackForm);
+document.getElementById("fb-done-close").addEventListener("click", closeFeedbackForm);
+fbSheet.addEventListener("click", function(e){ if (e.target === fbSheet) closeFeedbackForm(); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !fbSheet.classList.contains("hidden")) closeFeedbackForm(); });
 
 function fbLeagueName(){
   try { if (sheetLg && sheetLg.data && sheetLg.data.name) return sheetLg.data.name; } catch (err) {}
@@ -7533,13 +7554,20 @@ function fbSendRow(row){
   if (!sb) return Promise.reject(new Error("offline"));
   return sb.from("bb_feedback").insert(row).then(function(r){ if (r && r.error) throw r.error; return r; });
 }
+function fbRemember(row){
+  // a copy kept on the phone, so someone who isn't signed in still sees what they sent
+  if (!Array.isArray(state.feedbackSent)) state.feedbackSent = [];
+  state.feedbackSent.unshift({ kind: row.kind, message: row.message, reply_wanted: row.reply_wanted, reply_via: row.reply_via, created_at: row.sent_at });
+  state.feedbackSent = state.feedbackSent.slice(0, 50);
+}
 function fbFlush(){
   var box = state.feedbackOutbox;
   if (!sb || !Array.isArray(box) || !box.length) return;
-  var row = box[0];
-  fbSendRow(row).then(function(){
+  var row = box[0], send = Object.assign({}, row); delete send.sent_at;
+  fbSendRow(send).then(function(){
     state.feedbackOutbox = (state.feedbackOutbox || []).filter(function(x){ return x !== row; });
-    saveState(); fbFlush();
+    fbRemember(row); saveState(); fbFlush();
+    if (fbCurrentView() === "feedback") loadMyFeedback();
   }).catch(function(){});
 }
 document.getElementById("fb-form").addEventListener("submit", function(e){
@@ -7570,50 +7598,96 @@ document.getElementById("fb-form").addEventListener("submit", function(e){
     document.getElementById("fb-fields").classList.add("hidden");
     document.getElementById("fb-done").classList.remove("hidden");
     document.getElementById("fb-done-note").textContent = note;
+    if (fbCurrentView() === "feedback") loadMyFeedback();
   }
   var reply = row.reply_wanted ? ("He'll get back to you by " + (row.reply_via === "text" ? "text." : "email.")) : "Thanks for helping make the app better.";
-  fbSendRow(row).then(function(){ saveState(); done(reply); })
+  var stamped = Object.assign({ sent_at: new Date().toISOString() }, row);
+  fbSendRow(row).then(function(){ fbRemember(stamped); saveState(); done(reply); })
     .catch(function(){
       if (!Array.isArray(state.feedbackOutbox)) state.feedbackOutbox = [];
-      state.feedbackOutbox.push(row); saveState();
+      state.feedbackOutbox.push(stamped); saveState();
       done("You're offline right now, so it's saved on your phone and will go to Pete as soon as you're connected. " + reply);
     });
 });
 document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") fbFlush(); });
 setTimeout(fbFlush, 4000);
 
-// ----- Pete's inbox -----
-var fbiFilter = "open", fbiRows = [];
+// ----- the Feedback screen -----
+var fbTab = "mine", fbMine = [], fbiFilter = "open", fbiRows = [];
 var FB_STATUS = [["read", "Read"], ["replied", "Replied"], ["on_map", "On story map"], ["closed", "Closed"]];
-var FB_KIND = { question: "Question", suggestion: "Suggestion", problem: "Not working" };
-function fbEsc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-function fbAdminMenu(){
-  var btn = document.getElementById("menu-fbinbox-btn");
-  btn.classList.toggle("hidden", !fbIsAdmin());
-  if (!fbIsAdmin() || !sb) return;
-  sb.from("bb_feedback").select("id", { count: "exact", head: true }).eq("status", "new").then(function(r){
-    var n = (r && r.count) || 0;
-    btn.textContent = n ? "Feedback inbox (" + n + " new)" : "Feedback inbox";
-  });
-}
-function openFeedbackInbox(){
-  if (!fbIsAdmin()) return;
+function openFeedbackScreen(){
   showView("feedback");
+  var admin = fbIsAdmin();
+  document.getElementById("fb-tabs").classList.toggle("hidden", !admin);
+  if (!admin) fbTab = "mine";
+  fbShowTab();
+  loadMyFeedback(true);
+  if (admin) loadFeedbackInbox();
+}
+function fbShowTab(){
+  [].forEach.call(document.querySelectorAll("#fb-tabs button"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === fbTab)); });
+  document.getElementById("fb-mine-wrap").classList.toggle("hidden", fbTab !== "mine");
+  document.getElementById("fb-inbox-wrap").classList.toggle("hidden", fbTab !== "inbox");
+}
+document.getElementById("fb-tabs").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if (!b) return; fbTab = b.getAttribute("data-v"); fbShowTab();
+});
+document.getElementById("fb-new-btn").addEventListener("click", function(){ openFeedbackForm("feedback"); });
+document.getElementById("fb-fab").addEventListener("click", function(e){ e.stopPropagation(); openFeedbackScreen(); });
+document.getElementById("menu-feedback-btn").addEventListener("click", function(){ openFeedbackScreen(); });
+
+function loadMyFeedback(first){
+  var waiting = (state.feedbackOutbox || []).map(function(r){ return Object.assign({ status: "waiting", created_at: r.sent_at }, r); });
+  function show(rows){
+    fbMine = waiting.concat(rows || []);
+    renderMyFeedback();
+    // someone who has never sent any goes straight to the form
+    if (first && !fbMine.length && !fbIsAdmin()) openFeedbackForm("feedback");
+  }
+  if (sb && sbUser){
+    document.getElementById("fbm-status").textContent = "Loading…";
+    sb.from("bb_feedback").select("id, created_at, kind, message, reply_wanted, reply_via, status")
+      .eq("user_id", sbUser.id).order("created_at", { ascending: false }).limit(100)
+      .then(function(r){ show(r && !r.error ? r.data : (state.feedbackSent || []).map(function(x){ return Object.assign({ status: "new" }, x); })); });
+  } else {
+    show((state.feedbackSent || []).map(function(x){ return Object.assign({ status: "new" }, x); }));
+  }
+}
+function renderMyFeedback(){
+  document.getElementById("fbm-status").textContent = fbMine.length
+    ? "Pete sees each one, and you'll see here when he's read it or replied."
+    : "Nothing yet. Questions and suggestions you send show up here.";
+  document.getElementById("fbm-list").innerHTML = fbMine.map(function(x){
+    var st = x.status || "new";
+    return '<div class="fb-item">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><span class="fb-kind">' + fbEsc(FB_KIND[x.kind] || x.kind) + '</span><span style="font-size:12px;color:#666;">' + fbWhen(x.created_at) + '</span></div>' +
+      '<div style="font-size:15px;line-height:1.45;white-space:pre-wrap;margin-top:8px;">' + fbEsc(x.message) + '</div>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:8px;"><span class="fb-state s-' + st + '">' + fbEsc(FB_MINE_STATE[st] || st) + '</span>' +
+      '<span style="font-size:12px;color:#666;">' + (x.reply_wanted ? "Reply by " + (x.reply_via === "text" ? "text" : "email") : "No reply needed") + '</span></div></div>';
+  }).join("");
+}
+
+// ----- Pete's inbox -----
+function loadFeedbackInbox(){
   document.getElementById("fbi-status").textContent = "Loading…";
   sb.from("bb_feedback").select("*").order("created_at", { ascending: false }).limit(300).then(function(r){
     if (r.error){ document.getElementById("fbi-status").textContent = "Couldn't load feedback: " + r.error.message; return; }
     fbiRows = r.data || []; renderFeedbackInbox();
   });
 }
+function fbInboxLabel(){
+  var n = fbiRows.filter(function(x){ return x.status === "new"; }).length;
+  document.getElementById("fb-tab-inbox").textContent = n ? "Inbox (" + n + " new)" : "Inbox";
+}
 function renderFeedbackInbox(){
   var rows = fbiRows.filter(function(x){ return fbiFilter === "all" || (x.status !== "closed" && x.status !== "on_map"); });
   var newCount = fbiRows.filter(function(x){ return x.status === "new"; }).length;
+  fbInboxLabel();
   document.getElementById("fbi-status").textContent = fbiRows.length
     ? (newCount ? newCount + " new · " : "") + rows.length + " shown of " + fbiRows.length
     : "Nothing yet. Feedback from bowlers shows up here.";
   [].forEach.call(document.querySelectorAll("#fbi-filter button"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === fbiFilter)); });
   document.getElementById("fbi-list").innerHTML = rows.map(function(x){
-    var when = new Date(x.created_at), whenTxt = when.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " · " + when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     var who = fbEsc(x.name || x.account_email || "Someone") + (x.league ? " · " + fbEsc(x.league) : "");
     var reply = "";
     if (x.reply_wanted && x.reply_to){
@@ -7622,7 +7696,7 @@ function renderFeedbackInbox(){
     }
     var acts = FB_STATUS.map(function(st){ return '<button type="button" data-id="' + x.id + '" data-st="' + st[0] + '" aria-pressed="' + (x.status === st[0]) + '">' + st[1] + '</button>'; }).join("");
     return '<div class="fb-item' + (x.status === "new" ? " fb-new" : "") + '">' +
-      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><span class="fb-kind">' + fbEsc(FB_KIND[x.kind] || x.kind) + '</span><span style="font-size:12px;color:#666;">' + whenTxt + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;"><span class="fb-kind">' + fbEsc(FB_KIND[x.kind] || x.kind) + '</span><span style="font-size:12px;color:#666;">' + fbWhen(x.created_at) + '</span></div>' +
       '<div style="font-size:13px;color:#444;margin:6px 0 4px;">' + who + '</div>' +
       '<div style="font-size:15px;line-height:1.45;white-space:pre-wrap;">' + fbEsc(x.message) + '</div>' +
       '<div style="font-size:12px;color:#666;margin-top:6px;">' + (x.reply_wanted ? "Wants a reply by " + (x.reply_via === "text" ? "text" : "email") : "No reply needed") + (x.from_screen ? " · sent from " + fbEsc(x.from_screen) : "") + '</div>' +
@@ -7640,11 +7714,8 @@ document.getElementById("fbi-list").addEventListener("click", function(e){
   var was = row.status; row.status = st; renderFeedbackInbox();
   sb.from("bb_feedback").update({ status: st, updated_at: new Date().toISOString() }).eq("id", id).then(function(r){
     if (r && r.error){ row.status = was; renderFeedbackInbox(); }
-    fbAdminMenu();
   });
 });
-document.getElementById("menu-fbinbox-btn").addEventListener("click", openFeedbackInbox);
-document.getElementById("menu-btn").addEventListener("click", function(){ setTimeout(fbAdminMenu, 0); });
 
 var updateSeen = false;
 function checkForUpdate(){
