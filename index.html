@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 20:37">
+<meta name="bb-version" content="2026-12-05 20:38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3769,6 +3769,10 @@ function applyReportTab(hasGames){
   // league: the summary card leads the Shot Stats tab and the week-by-week card closes it; practice: both follow the summary
   if (practiceTab) shotsHome.appendChild(shotsCard); else shotsHome.insertBefore(shotsCard, shotsHome.firstChild);
   shotsHome.appendChild(document.getElementById("shots-weeks-card"));
+  // practice: the sessions chart sits at the top of the Sessions tab; league: on Summary under Where you rank
+  var chartCard = document.getElementById("chart-card");
+  if (practiceTab){ var hp = document.querySelector('[data-report-panel="history"]'); if (chartCard.parentNode !== hp) hp.insertBefore(chartCard, hp.firstChild); }
+  else { var rc = document.getElementById("rank-card"); if (chartCard.previousElementSibling !== rc) rc.parentNode.insertBefore(chartCard, rc.nextSibling); }
   Array.prototype.forEach.call(document.querySelectorAll("[data-report-panel]"), function(panel){
     panel.classList.toggle("hidden", panel.getAttribute("data-report-panel") !== reportTab);
   });
@@ -7083,7 +7087,7 @@ function svgEl(tag, attrs, text){
 // mark: a bar from its low game to its high game, a dot at its average, and the running
 // practice average as a line across the sessions.
 function renderPracticeChart(data){
-  document.getElementById("chart-title").textContent = "Practice sessions";
+  document.getElementById("chart-title").textContent = "Sessions at a glance";
   var W = 340, H = 196, L = 32, R = 12, T = 16, B = 24;
   var pw = W - L - R, ph = H - T - B, n = data.length, band = pw / n;
   function x(i){ return L + (i + 0.5) * band; }
