@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:29">
+<meta name="bb-version" content="2026-12-05 19:31">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4571,17 +4571,32 @@ function renderTeamRecords(el, embedded){
   [].forEach.call(h2.cells, function(th){ th.addEventListener("click", function(){ sortKey = th.dataset.k; drawBowlers(); }); });
   drawBowlers();
   add(c2, "div", "hl-gap");
-  // perfect nights: each bowler on a line of their own, the count on the right
-  var perfect = {}; log.forEach(function(x){ if (x.pts === 4){ perfect[x.id] = perfect[x.id] || { name: x.name, n: 0, wks: [] }; perfect[x.id].n++; perfect[x.id].wks.push(x.week); } });
-  var pList = Object.keys(perfect).map(function(k){ return perfect[k]; }).sort(function(a, z){ return z.n - a.n || (a.name < z.name ? -1 : 1); });
-  line(c2, "Perfect nights (4 of 4 points)", "", pList.length ? "" : "Not yet");
-  if (pList.length){
-    var pl = add(c2, "div", "hl-sublist");
-    pList.forEach(function(p){
+  // Bowler highs and lows the table doesn't cover: counts per bowler (one line each, count on the right),
+  // then single records with who and when
+  var c4 = card("More bowler highs and lows"); add(c4, "div", "hl-gap");
+  function countList(label, test, unit){
+    var by2 = {};
+    log.forEach(function(x){ var n = test(x); if (!n) return; by2[x.id] = by2[x.id] || { name: x.name, n: 0, wks: [] }; by2[x.id].n += n; if (by2[x.id].wks.indexOf(x.week) < 0) by2[x.id].wks.push(x.week); });
+    var list = Object.keys(by2).map(function(k){ return by2[k]; }).sort(function(a, z){ return z.n - a.n || (a.name < z.name ? -1 : 1); });
+    line(c4, label, "", list.length ? "" : "None yet");
+    if (!list.length) return;
+    var pl = add(c4, "div", "hl-sublist");
+    list.forEach(function(p){
       var r = add(pl, "div", "hl-subrow"), l = add(r, "span", "", shortName(p.name));
       add(l, "span", "hl-when", " · Wk " + p.wks.join(", ")); add(r, "b", "", p.n);
     });
   }
+  countList("Perfect nights (4 of 4 points)", function(x){ return x.pts === 4 ? 1 : 0; });
+  countList("200 games", function(x){ return x.scores.filter(function(v){ return v >= 200; }).length; });
+  countList("Shutout nights (0 of 4 points)", function(x){ return x.pts === 0 ? 1 : 0; });
+  function recWho(xs, extra){ return xs.map(function(x){ return shortName(x.name) + ", Wk " + x.week + (extra ? " " + extra(x) : ""); }).join("; "); }
+  var spread = function(x){ return x.scores.length < 2 ? null : Math.max.apply(null, x.scores) - Math.min.apply(null, x.scores); };
+  var steady = top(log, spread, true);
+  if (steady.v !== null) line(c4, "Steadiest night", recWho(steady.all, function(x){ return "(" + x.scores.join("\u2011") + ")"; }), steady.v + " pins apart");
+  var wild = top(log, spread);
+  if (wild.v !== null) line(c4, "Wildest night", recWho(wild.all, function(x){ return "(" + x.scores.join("\u2011") + ")"; }), wild.v + " pins apart");
+  var lowS = top(log, function(x){ return x.scores.length === 3 ? x.series : null; }, true);
+  if (lowS.v !== null) line(c4, "Series of shame \uD83D\uDCA9", recWho(lowS.all), lowS.v, "bad");
 
   // Wins and losses, with handicap
   var c1 = card("Wins and losses"); add(c1, "div", "hl-gap");
