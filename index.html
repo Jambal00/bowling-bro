@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:10">
+<meta name="bb-version" content="2026-12-05 19:12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -333,6 +333,20 @@ body:not(.on-home) .lg-toggle { background: var(--chrome, rgba(255,255,255,0.14)
 .lg-tabs { margin-top: 2px; }
 .lg-tabs button { font-size: 13px; }
 .lg-records-btn { margin: 10px 0 2px; font-weight: 600; }
+.hl-intro { font-size: 13px; color: #5b5b5b; margin: 0 2px 10px; }
+.hl-gap { height: 6px; }
+.hl-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid #ece9df; font-size: 14px; color: #1a1a1a; }
+.hl-line b { white-space: nowrap; color: #1a1a1a; } .hl-line b.hl-good { color: #2d6a2b; } .hl-line b.hl-bad { color: #b3261e; }
+.hl-when { font-size: 12px; color: #5b5b5b; }
+.hl-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hl-table th { font-size: 12px; color: #5b5b5b; font-weight: 600; padding: 4px; text-align: right; cursor: pointer; user-select: none; }
+.hl-table th:first-child { text-align: left; } .hl-table th.hl-grp { font-size: 11px; text-align: center; padding: 2px 4px; cursor: default; }
+.hl-table th.on { color: #1a1a1a; text-decoration: underline; }
+.hl-table td { padding: 8px 4px; text-align: right; border-top: 1px solid #ece9df; color: #1a1a1a; }
+.hl-table td:first-child { text-align: left; } .hl-table tr.mine td:first-child { font-weight: 700; }
+.hl-table td.hl-sc { font-weight: 700; } .hl-table td.hl-hc { font-weight: 700; color: #6b6b6b; } .hl-table td.hl-lo { color: #5b5b5b; }
+.hl-team td.hl-v { font-weight: 700; } .hl-team td.hl-v.hl-bad { color: #b3261e; } .hl-team td.hl-wk { font-size: 11px; color: #6b6b6b; text-align: left; white-space: nowrap; }
+.hl-team th { cursor: default; }
 .rec-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0eee6; }
 .rec-row:last-child { border-bottom: none; }
 .rec-row:has(+ .rec-list) { border-bottom: none; padding-bottom: 4px; }
@@ -4500,57 +4514,100 @@ function renderTeamRecords(el, embedded){
   add(head, "div", "lg-team", sheetTeamName(W, myT));
   add(head, "div", "lg-fine", "Through Week " + W.week + " · " + plural(log.length, "series") + " bowled by " + plural(men.length, "bowler") + ". Only your team; nothing from other teams' bowlers.");
   }
-  // one page, our team only: bowlers first, then the team's wins and losses, team highs, and pins among all teams
-  function sub(c, text){ add(c, "div", "rec-sub", text); }
+  // one page, our team only (as in the mock-up): a sortable Bowlers table, the team's wins and losses,
+  // team highs and lows (scratch beside handicap), and pins among all teams
+  add(el, "p", "hl-intro", sheetTeamName(W, myT) + ", Weeks 1–" + W.week + ". Records from the league sheet, plus each bowler's low game.");
+  function line(c, label, when, value, tone){
+    var r = add(c, "div", "hl-line"), l = add(r, "span", "", label);
+    if (when) add(l, "span", "hl-when", " · " + when);
+    var v = add(r, "b", tone ? "hl-" + tone : "", value); return r;
+  }
+  function wkList(xs){ var w = xs.map(function(x){ return x.week; }).filter(function(v, i, a){ return a.indexOf(v) === i; }); return (w.length > 1 ? "Wks " : "Wk ") + (w.length > 1 ? w.slice(0, -1).join(", ") + " and " + w[w.length - 1] : w[0]); }
   var games = []; tw.forEach(function(m){ m.games.forEach(function(g, i){ games.push({ week: m.week, g: i + 1, v: g, opp: m.oppGames[i], scr: sum(m.men.map(function(x){ return x.scores[i]; })) }); }); });
   var won = games.filter(function(x){ return x.v > x.opp; }), lost = games.filter(function(x){ return x.v < x.opp; });
-  function gameWhen(xs){ return xs.map(function(x){ return "Week " + x.week + " Game " + x.g + " " + opp(x.week); }).join("; "); }
 
-  var c2 = card("Bowlers");
-  var allG = []; log.forEach(function(x){ x.scores.forEach(function(s, i){ allG.push({ id: x.id, name: x.name, week: x.week, g: i + 1, v: s, hc: x.hcIn, avgIn: x.avgIn }); }); });
-  function indiv(label, list, f, fmt, low){
-    var t = top(list, f, low); if (t.v === null) return;
-    rec(c2, label, fmt ? fmt(t.v) : t.v, names(t.all), t.all.map(function(x){ return "Week " + x.week + (x.g ? " Game " + x.g : ""); }).join("; "));
-  }
-  sub(c2, "Games");
-  indiv("High scratch game", allG, function(x){ return x.v; });
-  indiv("High handicap game", allG, function(x){ return x.hc === null ? null : x.v + x.hc; });
-  indiv("Most over average", allG, function(x){ return x.avgIn === null ? null : x.v - x.avgIn; }, function(v){ return "+" + v; });
-  indiv("Game of shame \uD83D\uDCA9", allG, function(x){ return x.v; }, null, true);
-  sub(c2, "Series");
-  indiv("High scratch series", log, function(x){ return x.series; });
-  indiv("High handicap series", log, function(x){ return x.hcIn === null ? null : x.series + 3 * x.hcIn; });
-  indiv("Most over average", log, function(x){ return x.avgIn === null ? null : x.series - 3 * x.avgIn; }, function(v){ return "+" + v; });
-  indiv("Week of shame \uD83D\uDCA9", log, function(x){ return x.series; }, null, true);
-  // nights a bowler took all 4 individual points, counted per bowler
-  var perfect = log.filter(function(x){ return x.pts === 4; }), byWho = {};
-  perfect.forEach(function(x){ (byWho[x.id] = byWho[x.id] || { name: x.name, wks: [] }).wks.push(x.week); });
-  rec(c2, "Perfect nights (4 of 4 points)", perfect.length ? "" : "—", "", perfect.length ? "" : "Not yet");
-  var pl = add(c2, "div", "rec-list");
-  Object.keys(byWho).map(function(id){ return byWho[id]; }).sort(function(a, z){ return z.wks.length - a.wks.length || (a.name < z.name ? -1 : 1); }).forEach(function(w){
-    var r = add(pl, "div", "rec-list-row");
-    add(r, "span", "", shortName(w.name) + "  ·  Wk " + w.wks.join(", ")); add(r, "b", "", w.wks.length);
+  // Bowlers: each bowler's high scratch and handicap game and series, and low game; tap a column to sort
+  var c2 = card("Bowlers"); add(c2, "p", "lg-sub", "Tap a column to sort");
+  var by = {};
+  log.forEach(function(x){
+    var b = by[x.id] = by[x.id] || { id: x.id, name: x.name, sg: null, ss: null, hg: null, hs: null, lo: null };
+    x.scores.forEach(function(sc){
+      if (b.sg === null || sc > b.sg) b.sg = sc;
+      if (b.lo === null || sc < b.lo) b.lo = sc;
+      if (x.hcIn !== null && (b.hg === null || sc + x.hcIn > b.hg)) b.hg = sc + x.hcIn;
+    });
+    if (b.ss === null || x.series > b.ss) b.ss = x.series;
+    if (x.hcIn !== null && (b.hs === null || x.series + 3 * x.hcIn > b.hs)) b.hs = x.series + 3 * x.hcIn;
   });
+  var rows = Object.keys(by).map(function(k){ return by[k]; });
+  var cols = [["sg", "G"], ["ss", "S"], ["hg", "G"], ["hs", "S"], ["lo", "G"]];
+  var bt = add(c2, "table", "hl-table"), sortKey = "sg";
+  var h1 = bt.createTHead().insertRow();
+  [["", 1], ["Scratch high", 2], ["Hdcp high", 2], ["Low", 1]].forEach(function(x){ var th = document.createElement("th"); th.textContent = x[0]; th.colSpan = x[1]; th.className = "hl-grp"; h1.appendChild(th); });
+  var h2 = bt.tHead.insertRow(), tb = document.createElement("tbody"); bt.appendChild(tb);
+  var nameTh = document.createElement("th"); nameTh.textContent = "Bowler"; nameTh.dataset.k = "name"; h2.appendChild(nameTh);
+  cols.forEach(function(c){ var th = document.createElement("th"); th.textContent = c[1]; th.dataset.k = c[0]; h2.appendChild(th); });
+  function drawBowlers(){
+    rows.sort(function(a, z){
+      if (sortKey === "name") return a.name < z.name ? -1 : 1;
+      if (sortKey === "lo") return (a.lo === null) - (z.lo === null) || a.lo - z.lo;
+      return (z[sortKey] || 0) - (a[sortKey] || 0);
+    });
+    [].forEach.call(h2.cells, function(th){ th.classList.toggle("on", th.dataset.k === sortKey); });
+    tb.innerHTML = "";
+    rows.forEach(function(b){
+      var r = tb.insertRow(); if (b.id === sheetLg.me) r.className = "mine";
+      r.insertCell().textContent = shortName(b.name);
+      cols.forEach(function(c){ var td = r.insertCell(); td.textContent = b[c[0]] === null ? "–" : b[c[0]]; td.className = c[0] === "lo" ? "hl-lo" : (c[0] === "hg" || c[0] === "hs" ? "hl-hc" : "hl-sc"); });
+    });
+  }
+  [].forEach.call(h2.cells, function(th){ th.addEventListener("click", function(){ sortKey = th.dataset.k; drawBowlers(); }); });
+  drawBowlers();
+  add(c2, "div", "hl-gap");
+  var moa = top(log, function(x){ return x.avgIn === null ? null : x.series - Math.round(3 * x.avgIn); });
+  if (moa.v !== null) line(c2, "Most over average", moa.all.map(function(x){ return shortName(x.name) + ", Wk " + x.week + " (" + x.series + " on a " + x.avgIn.toFixed(1) + ")"; }).join("; "), (moa.v >= 0 ? "+" : "−") + Math.abs(moa.v), moa.v >= 0 ? "good" : "");
+  var perfect = {}; log.forEach(function(x){ if (x.pts === 4) perfect[x.id] = (perfect[x.id] || { name: x.name, n: 0 }), perfect[x.id].n++; });
+  var pList = Object.keys(perfect).map(function(k){ return perfect[k]; }).sort(function(a, z){ return z.n - a.n || (a.name < z.name ? -1 : 1); });
+  line(c2, "Perfect nights (4 of 4)", "", pList.length ? pList.map(function(p){ return shortName(p.name) + " " + p.n; }).join(" · ") : "Not yet");
 
-  var c1 = card("Wins and losses", "Team games and nights, with handicap");
-  var bg = top(won, function(x){ return x.v - x.opp; }); if (bg.v !== null) rec(c1, "Biggest game win", "by " + bg.v, "", gameWhen(bg.all));
+  // Wins and losses, with handicap
+  var c1 = card("Wins and losses"); add(c1, "div", "hl-gap");
+  var ptsAll = 36;   // 16 individual + 20 team points a night
+  var bw = top(tw, function(m){ return m.us; });
+  if (bw.v !== null) line(c1, "Biggest win", wkList(bw.all), fmtPts(bw.v) + " of " + ptsAll, "good");
+  var bg = top(won, function(x){ return x.v - x.opp; });
+  if (bg.v !== null) line(c1, "Biggest game win", bg.all.map(function(x){ return "Wk " + x.week + ", game " + x.g + " " + opp(x.week); }).join("; "), "+" + bg.v, "good");
   var cw = top(won, function(x){ return x.v - x.opp; }, true), cl = top(lost, function(x){ return x.opp - x.v; }, true);
-  if (cw.v !== null) rec(c1, "Closest win", "by " + cw.v, "", cw.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
-  if (cl.v !== null) rec(c1, "Closest loss", "by " + cl.v, "", cl.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
-  var bw = top(tw, function(m){ return m.us - m.them; }); rec(c1, "Biggest win", fmtPts(bw.all[0].us) + "–" + fmtPts(bw.all[0].them), "", wks(bw.all));
-  var bl = top(tw, function(m){ return m.us - m.them; }, true); if (bl.v < 0) rec(c1, "Toughest night", fmtPts(bl.all[0].us) + "–" + fmtPts(bl.all[0].them), "", wks(bl.all));
+  if (cw.v !== null) line(c1, "Closest win", cw.all.map(function(x){ return "Wk " + x.week + ", game " + x.g; }).join("; "), "+" + cw.v, "good");
+  if (cl.v !== null) line(c1, "Closest loss", cl.all.map(function(x){ return "Wk " + x.week + ", game " + x.g; }).join("; "), "−" + cl.v, "bad");
+  var bl = top(tw, function(m){ return m.us; }, true);
+  if (bl.v !== null && bl.all[0].us < bl.all[0].them) line(c1, "Toughest night", bl.all.map(function(m){ return "Wk " + m.week + " " + opp(m.week); }).join("; "), fmtPts(bl.v) + " of " + ptsAll, "bad");
 
-  var c3 = card("Team highs", "Scratch is pins knocked down; handicap is what the league counts");
-  var sg = top(games, function(x){ return x.scr; }); rec(c3, "High scratch game", sg.v, "", gameWhen(sg.all));
-  var hg = top(games, function(x){ return x.v; }); rec(c3, "High handicap game", hg.v, "", gameWhen(hg.all));
-  var ss = top(tw, function(m){ return m.scratch; }); rec(c3, "High scratch series", ss.v, "", wks(ss.all));
-  var hs = top(tw, function(m){ return m.hdcp; }); rec(c3, "High handicap series", hs.v, "", wks(hs.all));
+  // Team highs and lows: scratch beside handicap
+  var c3 = card("Team highs and lows");
+  var tt = add(c3, "table", "hl-table hl-team"), th0 = tt.createTHead().insertRow();
+  ["", "Scratch", "Hdcp"].forEach(function(x){ var th = document.createElement("th"); th.textContent = x; th.className = "hl-grp"; if (x) th.colSpan = 2; th0.appendChild(th); });
+  var ttb = document.createElement("tbody"); tt.appendChild(ttb);
+  function teamRow(label, sTop, hTop, shame){
+    var r = ttb.insertRow(); r.insertCell().textContent = label;
+    [sTop, hTop].forEach(function(t){
+      var v = r.insertCell(); v.textContent = t.v === null ? "–" : t.v.toLocaleString(); v.className = "hl-v" + (shame ? " hl-bad" : "");
+      var w = r.insertCell(); w.textContent = t.v === null ? "" : wkList(t.all); w.className = "hl-wk";
+    });
+  }
+  teamRow("High game", top(games, function(x){ return x.scr; }), top(games, function(x){ return x.v; }));
+  teamRow("High series", top(tw, function(m){ return m.scratch; }), top(tw, function(m){ return m.hdcp; }));
+  teamRow("Game of shame 💩", top(games, function(x){ return x.scr; }, true), top(games, function(x){ return x.v; }, true), true);
+  teamRow("Week of shame 💩", top(tw, function(m){ return m.scratch; }, true), top(tw, function(m){ return m.hdcp; }, true), true);
 
-  var c7 = card("Pins", "Your team among all " + W.standings.length + " teams");
+  // Pins among all teams
+  var c7 = card("Pins, among all " + W.standings.length + " teams"); add(c7, "div", "hl-gap");
   var sp = W.standings.slice().sort(function(a, z){ return z.scratchPins - a.scratchPins; }), myS = W.standings.filter(function(s){ return s.team === myT; })[0];
   var hp = W.standings.slice().sort(function(a, z){ return z.hdcpPins - a.hdcpPins; });
-  rec(c7, "Scratch pins", ordinal(sp.indexOf(myS) + 1) + " of " + sp.length, "", myS.scratchPins.toLocaleString() + " pins");
-  rec(c7, "Handicap pins", ordinal(hp.indexOf(myS) + 1) + " of " + hp.length, "", myS.hdcpPins.toLocaleString() + " pins");
+  if (myS){
+    line(c7, "Scratch pins", ordinal(sp.indexOf(myS) + 1) + " of " + sp.length, myS.scratchPins.toLocaleString());
+    line(c7, "Handicap pins", ordinal(hp.indexOf(myS) + 1) + " of " + hp.length, myS.hdcpPins.toLocaleString());
+  }
 }
 
 // a night against one team: the result and scoreboard, then each bowler's games (bold = won), series and points
