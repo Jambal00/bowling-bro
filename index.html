@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 20:39">
+<meta name="bb-version" content="2026-12-05 20:50">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5772,7 +5772,7 @@ function renderStatsExtras(items){
     var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1, vb = add(sp, "div", "vbars");
     bins.forEach(function(x){ var col = add(vb, "div"); add(col, "span", "", x.n || ""); var bar = add(col, "i", x.lo >= 200 ? "hi" : ""); bar.style.height = Math.round(120 * x.n / mx) + "px"; add(col, "span", "", x.l); });
     var best = bins.slice().sort(function(a, z){ return z.n - a.n; })[0], o200 = games.filter(function(g){ return g >= 200; }).length;
-    add(sp, "p", "card-note", "25-pin steps. " + best.n + " of your " + games.length + " games land between " + best.lo + " and " + (best.hi - 1) + "; " + plural(o200, "game") + " of 200+ (orange). Low " + Math.min.apply(null, games) + ", high " + Math.max.apply(null, games) + ".");
+    add(sp, "p", "card-note", "25-pin steps. " + best.n + " of your " + games.length + " games land between " + best.lo + " and " + (best.hi - 1) + "; " + plural(o200, "game") + " of 200+ (the highlighted bars). Low " + Math.min.apply(null, games) + ", high " + Math.max.apply(null, games) + ".");
   }
 
   // shot stats by pin count, from nights scored frame by frame or from photos
