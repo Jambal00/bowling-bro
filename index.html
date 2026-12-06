@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 13:03">
+<meta name="bb-version" content="2026-12-05 18:38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4166,9 +4166,9 @@ function renderNewWeek(lgOn){
 }
 document.getElementById("home-newweek").addEventListener("click", function(){
   var wk = sheetLatest().week;
-  openLeaguePage(); lgTab = "season"; lgOpenWeek = wk; renderLeaguePage();
+  openLeaguePage(); lgTab = "week"; renderLeaguePage();
 });
-function openLeaguePage(){ markLeagueSeen(); lgOpenWeek = null; lgMode = "main"; lgTab = leagueNightToday() ? "week" : "standings"; recTab = "individual"; renderLeaguePage(); showView("league"); }   // every visit starts with all weeks closed
+function openLeaguePage(){ markLeagueSeen(); lgOpenWeek = null; lgMode = "main"; lgTab = "week"; recTab = "individual"; renderLeaguePage(); showView("league"); }   // every visit starts with all weeks closed
 function renderLeaguePage(){
   svTick();
   var el = document.getElementById("league-body"); el.innerHTML = "";
@@ -4201,9 +4201,10 @@ function renderLeaguePage(){
   // nights added from the sheet show up in Your Stats; no notice here
   // tabs, so each part of the page fits on a screen or so
   var tabs = add(el, "div", "report-tabs lg-tabs"); tabs.setAttribute("role", "tablist");
-  [["standings", "Standings"], ["week", "This Week"], ["season", "Week-by-Week"], ["records", "Highs/Lows"]].forEach(function(t){
+  [["week", "Matchup"], ["standings", "Standings"], ["season", "Season"], ["records", "Highs/Lows"]].forEach(function(t){
     var b = add(tabs, "button", t[0] === lgTab ? "selected" : "", t[1]); b.setAttribute("role", "tab");
-    b.addEventListener("click", function(){ lgTab = t[0]; lgOpenWeek = null; renderLeaguePage(); });
+    // Season opens with the latest week already open
+    b.addEventListener("click", function(){ lgTab = t[0]; lgOpenWeek = t[0] === "season" ? W.week : null; renderLeaguePage(); });
   });
   if (lgTab === "records"){ renderTeamRecords(el, true); return; }
 
@@ -4253,8 +4254,14 @@ function renderLeaguePage(){
     });
   }
 
+  // Matchup also keeps the latest result until the next week's sheet is in
+  var tw = teamWeeks(myT), lastM = tw.filter(function(m){ return m.week === W.week; })[0];
+  if (lastM){
+    var c3 = card("Week " + W.week + " result", "vs " + sheetTeamName(W, lastM.opp) + " · " + shortDate(lastM.date), "week");
+    weekDetail(c3, lastM);
+  }
+
   // the season, week by week: newest first; tap a week to see that night
-  var tw = teamWeeks(myT);
   if (tw.length){
     var c6 = card("Week by week", "Tap a week for the night's details", "season");
     var wt = add(c6, "table", "lg-table lg-weeks"), wh = add(add(wt, "thead"), "tr");
@@ -4273,27 +4280,34 @@ function renderLeaguePage(){
         weekDetail(dc, m);
       }
     });
-    var tot = tw.reduce(function(a, m){ a.us += m.us; a.them += m.them; a.won += m.gamesWon; return a; }, { us: 0, them: 0, won: 0 });
-    var best = tw.slice().sort(function(a, b){ return b.hdcp - a.hdcp; })[0];
-    add(c6, "p", "lg-fine", "Season: " + fmtPts(tot.us) + "–" + fmtPts(tot.them) + " in points, " + tot.won + " of " + (tw.length * 3) + " games won. Best night: Week " + best.week + ", " + best.hdcp + " handicap vs " + sheetTeamName(W, best.opp) + ".");
-    // record against each team
-    var rec = {};
-    tw.forEach(function(m){ var x = rec[m.opp] = rec[m.opp] || { met: 0, us: 0, them: 0 }; x.met++; x.us += m.us; x.them += m.them; });
-    var rt = add(c6, "table", "lg-table lg-rec"), rh = add(add(rt, "thead"), "tr");
-    ["Against", "Met", "Points"].forEach(function(x){ add(rh, "th", "", x); });
-    var rb = add(rt, "tbody");
-    W.standings.filter(function(s){ return s.team !== myT; }).forEach(function(s){
-      var x = rec[s.team], r = add(rb, "tr");
-      add(r, "td", "lg-name", sheetTeamName(W, s.team));
-      add(r, "td", "", x ? x.met : "—");
-      add(r, "td", "lg-pts-cell", x ? (x.us > x.them ? "W " : (x.us < x.them ? "L " : "T ")) + fmtPts(x.us) + "–" + fmtPts(x.them) : "not yet");
+    // by game: the team's record and handicap average in games 1-3, and each teammate's scratch average by game
+    var c7 = card("By game", "Games 1, 2 and 3 across the season", "season");
+    var gt = add(c7, "table", "lg-table lg-bygame"), gh = add(add(gt, "thead"), "tr");
+    ["", "Game 1", "Game 2", "Game 3"].forEach(function(x){ add(gh, "th", "", x); });
+    var gb = add(gt, "tbody"), wl = [0, 1, 2].map(function(i){
+      var w = tw.filter(function(m){ return m.games[i] > m.oppGames[i]; }).length, l = tw.filter(function(m){ return m.games[i] < m.oppGames[i]; }).length;
+      return { w: w, l: l, avg: Math.round(sum(tw.map(function(m){ return m.games[i]; })) / tw.length) };
     });
+    var worst = Math.min.apply(null, wl.map(function(x){ return x.w - x.l; })), lowAvg = Math.min.apply(null, wl.map(function(x){ return x.avg; }));
+    var r1 = add(gb, "tr", "lg-bygame-team"); add(r1, "td", "lg-name", "Team W–L");
+    wl.forEach(function(x){ add(r1, "td", x.w - x.l === worst && wl.some(function(y){ return y.w - y.l !== worst; }) ? "bad" : "", x.w + "–" + x.l); });
+    var r2 = add(gb, "tr", "lg-bygame-team"); add(r2, "td", "lg-name", "Team avg (hdcp)");
+    wl.forEach(function(x){ add(r2, "td", x.avg === lowAvg ? "bad" : "", x.avg); });
+    var glog = teamGameLog(myT);
+    recentRoster(myT).forEach(function(b){
+      var mine = glog.filter(function(x){ return x.id === b.id; }); if (!mine.length) return;
+      var av = [0, 1, 2].map(function(i){ var v = mine.map(function(x){ return x.scores[i]; }).filter(isNum); return v.length ? sum(v) / v.length : null; });
+      var lo = Math.min.apply(null, av.filter(isNum));
+      var r = add(gb, "tr", b.id === sheetLg.me ? "me" : ""); add(r, "td", "lg-name", shortName(b.name));
+      av.forEach(function(v){ add(r, "td", v === lo ? "bad" : "", v === null ? "—" : v.toFixed(1)); });
+    });
+    add(c7, "p", "lg-fine", "Team rows are with handicap; bowlers are scratch. Red marks the weakest game.");
   }
 
   // standings: a Team | Individual switch, like Records
   if (lgTab === "standings"){
     var stg = add(el, "div", "row lg-toggle");
-    [["team", "Team"], ["individual", "Individual"]].forEach(function(t){
+    [["team", "Teams"], ["individual", "Individuals"]].forEach(function(t){
       var w = add(stg, "div"), b = add(w, "button", "full" + (stTab === t[0] ? " primary" : ""), t[1]);
       b.addEventListener("click", function(){ stTab = t[0]; renderLeaguePage(); });
     });
@@ -4411,7 +4425,7 @@ function renderTeamRecords(el, embedded){
   // a card belongs to one side of the Individual | Team switch; the other side's cards are built but not shown
   function card(title, sub, tab){
     var c = document.createElement("div"); c.className = "card lg-card";
-    if (!tab || tab === recTab) el.appendChild(c);
+    if (!tab || tab === recTab) el.appendChild(c);   // every Highs/Lows card is shown now; tab is unused
     if (title) add(c, "h2", "", title); if (sub) add(c, "p", "lg-sub", sub); return c;
   }
   function opp(wk){ var m = tw.filter(function(x){ return x.week === wk; })[0]; return m ? "vs " + sheetTeamName(W, m.opp) : ""; }
@@ -4437,38 +4451,13 @@ function renderTeamRecords(el, embedded){
   add(head, "div", "lg-team", sheetTeamName(W, myT));
   add(head, "div", "lg-fine", "Through Week " + W.week + " · " + plural(log.length, "series") + " bowled by " + plural(men.length, "bowler") + ". Only your team; nothing from other teams' bowlers.");
   }
-  var tg = add(el, "div", "row lg-toggle");
-  [["individual", "Individual"], ["team", "Team"]].forEach(function(t){
-    var w = add(tg, "div"), b = add(w, "button", "full" + (recTab === t[0] ? " primary" : ""), t[1]);
-    b.addEventListener("click", function(){ recTab = t[0]; renderLeaguePage(); });
-  });
-
+  // one page, our team only: bowlers first, then the team's wins and losses, team highs, and pins among all teams
   function sub(c, text){ add(c, "div", "rec-sub", text); }
-  // team: single games first, then whole matches
-  var c1 = card("Team highs", "Scratch is pins knocked down; handicap is what the league counts", "team");
   var games = []; tw.forEach(function(m){ m.games.forEach(function(g, i){ games.push({ week: m.week, g: i + 1, v: g, opp: m.oppGames[i], scr: sum(m.men.map(function(x){ return x.scores[i]; })) }); }); });
   var won = games.filter(function(x){ return x.v > x.opp; }), lost = games.filter(function(x){ return x.v < x.opp; });
   function gameWhen(xs){ return xs.map(function(x){ return "Week " + x.week + " Game " + x.g + " " + opp(x.week); }).join("; "); }
-  sub(c1, "Games");
-  var sg = top(games, function(x){ return x.scr; }); rec(c1, "High scratch game", sg.v, "", gameWhen(sg.all));
-  var hg = top(games, function(x){ return x.v; }); rec(c1, "High handicap game", hg.v, "", gameWhen(hg.all));
-  var bg = top(won, function(x){ return x.v - x.opp; }); if (bg.v !== null) rec(c1, "Biggest game win", "by " + bg.v, "", gameWhen(bg.all));
-  var cw = top(won, function(x){ return x.v - x.opp; }, true), cl = top(lost, function(x){ return x.opp - x.v; }, true);
-  if (cw.v !== null) rec(c1, "Closest win", "by " + cw.v, "", cw.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
-  if (cl.v !== null) rec(c1, "Closest loss", "by " + cl.v, "", cl.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
-  rec(c1, "Games won", won.length + " of " + games.length, "", Math.round(100 * won.length / games.length) + "%");
-  sub(c1, "Matches");
-  var ss = top(tw, function(m){ return m.scratch; }); rec(c1, "High scratch series", ss.v, "", wks(ss.all));
-  var hs = top(tw, function(m){ return m.hdcp; }); rec(c1, "High handicap series", hs.v, "", wks(hs.all));
-  var bw = top(tw, function(m){ return m.us - m.them; }); rec(c1, "Biggest win", fmtPts(bw.all[0].us) + "–" + fmtPts(bw.all[0].them), "", wks(bw.all));
-  var bl = top(tw, function(m){ return m.us - m.them; }, true); if (bl.v < 0) rec(c1, "Toughest night", fmtPts(bl.all[0].us) + "–" + fmtPts(bl.all[0].them), "", wks(bl.all));
-  var streak = 0, best = 0; tw.forEach(function(m){ streak = m.us > m.them ? streak + 1 : 0; best = Math.max(best, streak); });
-  rec(c1, "Longest winning streak", plural(best, "week"), "", streak ? "Current: " + plural(streak, "week") : "");
-  var sweeps = tw.filter(function(m){ return m.gamesWon === 3; }); rec(c1, "Clean sweeps (all 3 games)", sweeps.length, "", sweeps.length ? wks(sweeps) : "Not yet");
-  var mw = tw.filter(function(m){ return m.us > m.them; }).length; rec(c1, "Matches won", mw + " of " + tw.length, "", fmtPts(tw.reduce(function(a, m){ return a + m.us; }, 0)) + " points");
 
-  // individuals: the same split
-  var c2 = card("", "", "individual");   // the Highs/Lows tab already says what this is
+  var c2 = card("Bowlers");
   var allG = []; log.forEach(function(x){ x.scores.forEach(function(s, i){ allG.push({ id: x.id, name: x.name, week: x.week, g: i + 1, v: s, hc: x.hcIn, avgIn: x.avgIn }); }); });
   function indiv(label, list, f, fmt, low){
     var t = top(list, f, low); if (t.v === null) return;
@@ -4479,31 +4468,40 @@ function renderTeamRecords(el, embedded){
   indiv("High handicap game", allG, function(x){ return x.hc === null ? null : x.v + x.hc; });
   indiv("Most over average", allG, function(x){ return x.avgIn === null ? null : x.v - x.avgIn; }, function(v){ return "+" + v; });
   indiv("Game of shame \uD83D\uDCA9", allG, function(x){ return x.v; }, null, true);
-  sub(c2, "Matches");
+  sub(c2, "Series");
   indiv("High scratch series", log, function(x){ return x.series; });
   indiv("High handicap series", log, function(x){ return x.hcIn === null ? null : x.series + 3 * x.hcIn; });
   indiv("Most over average", log, function(x){ return x.avgIn === null ? null : x.series - 3 * x.avgIn; }, function(v){ return "+" + v; });
+  indiv("Week of shame \uD83D\uDCA9", log, function(x){ return x.series; }, null, true);
   // nights a bowler took all 4 individual points, counted per bowler
   var perfect = log.filter(function(x){ return x.pts === 4; }), byWho = {};
   perfect.forEach(function(x){ (byWho[x.id] = byWho[x.id] || { name: x.name, wks: [] }).wks.push(x.week); });
-  rec(c2, "Perfect nights (4 of 4 points)", perfect.length ? "" : "—", "", perfect.length ? "" : "Not yet");   // the count is per bowler, listed below
+  rec(c2, "Perfect nights (4 of 4 points)", perfect.length ? "" : "—", "", perfect.length ? "" : "Not yet");
   var pl = add(c2, "div", "rec-list");
   Object.keys(byWho).map(function(id){ return byWho[id]; }).sort(function(a, z){ return z.wks.length - a.wks.length || (a.name < z.name ? -1 : 1); }).forEach(function(w){
     var r = add(pl, "div", "rec-list-row");
     add(r, "span", "", shortName(w.name) + "  ·  Wk " + w.wks.join(", ")); add(r, "b", "", w.wks.length);
   });
-  indiv("Week of shame \uD83D\uDCA9", log, function(x){ return x.series; }, null, true);
 
-  // the team's leaderboard now lives in Standings > Individual, with teammates highlighted
+  var c1 = card("Wins and losses", "Team games and nights, with handicap");
+  var bg = top(won, function(x){ return x.v - x.opp; }); if (bg.v !== null) rec(c1, "Biggest game win", "by " + bg.v, "", gameWhen(bg.all));
+  var cw = top(won, function(x){ return x.v - x.opp; }, true), cl = top(lost, function(x){ return x.opp - x.v; }, true);
+  if (cw.v !== null) rec(c1, "Closest win", "by " + cw.v, "", cw.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
+  if (cl.v !== null) rec(c1, "Closest loss", "by " + cl.v, "", cl.all.map(function(x){ return "Week " + x.week + " Game " + x.g + ", " + x.v + "–" + x.opp; }).join("; "));
+  var bw = top(tw, function(m){ return m.us - m.them; }); rec(c1, "Biggest win", fmtPts(bw.all[0].us) + "–" + fmtPts(bw.all[0].them), "", wks(bw.all));
+  var bl = top(tw, function(m){ return m.us - m.them; }, true); if (bl.v < 0) rec(c1, "Toughest night", fmtPts(bl.all[0].us) + "–" + fmtPts(bl.all[0].them), "", wks(bl.all));
 
-  // where each of us ranks league-wide now lives in Standings > Individual
-  var c7 = card("Around the league", "Your team among all " + W.standings.length + " teams", "team");
+  var c3 = card("Team highs", "Scratch is pins knocked down; handicap is what the league counts");
+  var sg = top(games, function(x){ return x.scr; }); rec(c3, "High scratch game", sg.v, "", gameWhen(sg.all));
+  var hg = top(games, function(x){ return x.v; }); rec(c3, "High handicap game", hg.v, "", gameWhen(hg.all));
+  var ss = top(tw, function(m){ return m.scratch; }); rec(c3, "High scratch series", ss.v, "", wks(ss.all));
+  var hs = top(tw, function(m){ return m.hdcp; }); rec(c3, "High handicap series", hs.v, "", wks(hs.all));
+
+  var c7 = card("Pins", "Your team among all " + W.standings.length + " teams");
   var sp = W.standings.slice().sort(function(a, z){ return z.scratchPins - a.scratchPins; }), myS = W.standings.filter(function(s){ return s.team === myT; })[0];
   var hp = W.standings.slice().sort(function(a, z){ return z.hdcpPins - a.hdcpPins; });
-  rec(c7, "Standings", ordinal(myS.place) + " of " + W.standings.length, "", fmtPts(myS.won) + " points won");
   rec(c7, "Scratch pins", ordinal(sp.indexOf(myS) + 1) + " of " + sp.length, "", myS.scratchPins.toLocaleString() + " pins");
   rec(c7, "Handicap pins", ordinal(hp.indexOf(myS) + 1) + " of " + hp.length, "", myS.hdcpPins.toLocaleString() + " pins");
-  var recs = teamRecords(myT); if (recs.length) rec(c7, "League season highs held", recs.length, "", recs.join("; "));
 }
 
 // a night against one team: the result and scoreboard, then each bowler's games (bold = won), series and points
