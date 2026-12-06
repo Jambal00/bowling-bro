@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:13">
+<meta name="bb-version" content="2026-12-05 19:24">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -312,7 +312,8 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .nh-table td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; vertical-align: top; }
 .nh-row { cursor: pointer; } .nh-row.editing td { background: #eef3fe; }
 .nh-wk b { display: block; font-size: 14px; } .nh-sub { display: block; font-size: 11px; color: #6b6b6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 86px; }
-.nh-table .nh-c { text-align: center; padding-left: 0; padding-right: 12px; }
+.nh-table .nh-c { text-align: center; padding-left: 0; padding-right: 8px; }
+.nh-table .nh-ser, .nh-table .nh-s { padding-right: 12px; }
 .nh-table td.nh-pts, .nh-table th:last-child { padding-left: 16px; }
 .nh-g, .nh-ser, .nh-pts { font-size: 14px; font-weight: 600; }
 .nh-g.good, .nh-ser.good { color: #1d7a46; } .nh-g.bad, .nh-ser.bad { color: #b3261e; }
@@ -493,11 +494,11 @@ body:not(.on-home) #menu-btn { color: var(--page-ink); background: var(--chrome,
 body:not(.on-home) button.primary, body:not(.on-home) .btn-label.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 body:not(.on-home) .app button.primary:not(.card *) { background: var(--nav); border-color: var(--nav); color: var(--nav-ink); }
 body:not(.on-home) .preset-chip.selected, body:not(.on-home) .chart-range button.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-body:not(.on-home) #view-history > .row { background: var(--chrome, rgba(255,255,255,0.14)); border-radius: 12px; padding: 4px; gap: 4px !important; }
+body:not(.on-home) #view-history > .row { background: var(--seg, var(--chrome, rgba(255,255,255,0.14))); border-radius: 12px; padding: 4px; gap: 4px !important; }
 body:not(.on-home) #view-history > .row button { background: transparent; border-color: transparent; color: var(--page-ink); font-weight: 600; }
 body:not(.on-home) #view-history > .row button.primary { background: var(--nav); color: var(--nav-ink); }
 /* leagues: chips for two, a picker and a sheet for three or more */
-.lg-chips { display: flex; gap: 4px; overflow-x: auto; background: var(--chrome, rgba(255,255,255,0.55)); border-radius: 12px; padding: 4px; margin: 0 0 12px; scrollbar-width: none; }
+.lg-chips { display: flex; gap: 4px; overflow-x: auto; background: var(--seg, var(--chrome, rgba(255,255,255,0.55))); border-radius: 12px; padding: 4px; margin: 0 0 12px; scrollbar-width: none; }
 .lg-chips::-webkit-scrollbar { display: none; }
 .lg-chips button { flex: 1 0 auto; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--page-ink, #1a1a1a); white-space: nowrap; }
 .lg-chips button.on { background: var(--nav, #2f6fed); color: var(--nav-ink, #fff); }
@@ -540,6 +541,7 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .home-lg b { font-weight: 700; }
 td.lg-cell { font-weight: 600; text-align: left; }
 body:not(.on-home) .report-tabs { border-bottom-color: rgba(255,255,255,0.28); }
+body:not(.on-home) .hl-intro { color: var(--page-ink); opacity: 0.92; }
 body:not(.on-home) .report-tabs button { color: var(--page-ink); opacity: 0.72; }
 body:not(.on-home) .report-tabs button.selected { color: var(--page-ink); opacity: 1; border-bottom-color: var(--nav); }
 body:not(.on-home) #view-setup > div:not(.card) > label, body:not(.on-home) #goals-summary, body:not(.on-home) #save-status, body:not(.on-home) #profile-status, body:not(.on-home) #csv-status, body:not(.on-home) #view-scores > p, body:not(.on-home) #photo-home > p, body:not(.on-home) #new-series-btn { color: var(--page-ink) !important; opacity: 0.9; }
@@ -599,24 +601,24 @@ body.home-theme-lebowski.on-home .header .place.brand { background: #1d2848; bor
 body.theme-preview #update-pill { display: none; }
 body { --card-shadow: 0 3px 10px rgba(0,0,0,0.10); --greet-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --greet-weight: 800; --greet-size: 30px; }
 body.home-theme-lanes { --chrome: rgba(255,255,255,0.55); --page: #e3c08c; --page-ink: #2b1d0e; --nav: #2f6fed; --nav-ink: #ffffff; --home-bg: repeating-linear-gradient(90deg, #ecd0a4 0 17px, #d9b27c 17px 18px, #e6c493 18px 35px, #d9b27c 35px 36px); --home-ink: #2b1d0e; --card: rgba(255,255,255,0.94); --card-ink: #1a1a1a; --card-sub: #5a5a55; --card-border: 1px solid rgba(80,50,20,0.18); --accent: #2f6fed; --accent-ink: #ffffff; --icon: #2f6fed; }
-body.home-theme-lebowski { --chrome: rgba(255,255,255,0.26); --page: #82222a; --page-ink: #f6e7c4; --nav: #c9a24a; --nav-ink: #2a1410; --home-bg: repeating-linear-gradient(0deg, rgba(60,10,6,0.06) 0 2px, transparent 2px 7px), repeating-linear-gradient(90deg, rgba(255,230,200,0.035) 0 1px, transparent 1px 4px), #8e2528; --home-ink: #f6e7c4; --greet-font: Sancreek, "Abril Fatface", Georgia, serif; --greet-weight: 400; --greet-size: 38px; --card: #fbf4e4; --card-ink: #2a1410; --card-sub: #6b4a3a; --card-border: 2px solid #c9a24a; --accent: #c9a24a; --accent-ink: #2a1410; --icon: #6e1f22; }
-body.home-theme-seventies { --chrome: rgba(255,255,255,0.26); --page: #8a3b14; --page-ink: #fff8ea; --nav: #d9641e; --nav-ink: #2a1206; --home-bg: #f3e3c3; --home-ink: #3d2210; --greet-font: Shrikhand, Georgia, serif; --greet-weight: 400; --greet-size: 34px; --card: #fff8ea; --card-ink: #3d2210; --card-sub: #6b3d1a; --card-border: 3px solid #5a3417; --accent: #d9641e; --accent-ink: #fff8ea; --icon: #c2541a; }
+body.home-theme-lebowski { --seg: rgba(0,0,0,0.22); --chrome: rgba(255,255,255,0.26); --page: #82222a; --page-ink: #f6e7c4; --nav: #c9a24a; --nav-ink: #2a1410; --home-bg: repeating-linear-gradient(0deg, rgba(60,10,6,0.06) 0 2px, transparent 2px 7px), repeating-linear-gradient(90deg, rgba(255,230,200,0.035) 0 1px, transparent 1px 4px), #8e2528; --home-ink: #f6e7c4; --greet-font: Sancreek, "Abril Fatface", Georgia, serif; --greet-weight: 400; --greet-size: 38px; --card: #fbf4e4; --card-ink: #2a1410; --card-sub: #6b4a3a; --card-border: 2px solid #c9a24a; --accent: #c9a24a; --accent-ink: #2a1410; --icon: #6e1f22; }
+body.home-theme-seventies { --seg: rgba(0,0,0,0.22); --chrome: rgba(255,255,255,0.26); --page: #8a3b14; --page-ink: #fff8ea; --nav: #d9641e; --nav-ink: #2a1206; --home-bg: #f3e3c3; --home-ink: #3d2210; --greet-font: Shrikhand, Georgia, serif; --greet-weight: 400; --greet-size: 34px; --card: #fff8ea; --card-ink: #3d2210; --card-sub: #6b3d1a; --card-border: 3px solid #5a3417; --accent: #d9641e; --accent-ink: #fff8ea; --icon: #c2541a; }
 body.home-theme-cosmic { --page: #27074c; --page-ink: #ffffff; --nav: #2fe07a; --nav-ink: #14002c; --chrome: rgba(255,255,255,0.26); --home-bg: linear-gradient(180deg, #4a1588 0, rgba(74,21,136,0) 160px), radial-gradient(circle at 50% 28%, #3d0f70 0%, #14002c 70%); --home-ink: #ffffff; --greet-font: Audiowide, Arial, sans-serif; --greet-weight: 400; --greet-size: 28px; --card: rgba(24,0,48,0.82); --card-ink: #ffffff; --card-sub: #d7b8ff; --card-border: 1px solid #b44dff; --card-shadow: 0 0 14px rgba(180,77,255,0.45); --accent: #2fe07a; --accent-ink: #14002c; --icon: #ff4fd8; }
 body.home-theme-shirt { --page: #b3202a; --page-ink: #fff8ea; --nav: #141414; --nav-ink: #f2e6cf; --home-bg: #f2e6cf; --home-ink: #141414; --greet-font: Pacifico, cursive; --greet-weight: 400; --greet-size: 32px; --greet-max: 58%; --card: #ffffff; --card-ink: #1a1a1a; --card-sub: #5a5a55; --card-border: 2px solid #141414; --accent: #141414; --accent-ink: #f2e6cf; --icon: #b3202a; }
 body.home-theme-flame { --chrome: rgba(255,255,255,0.26); --page: #141414; --page-ink: #ffffff; --nav: #ff7a1a; --nav-ink: #141414; --home-bg: #141414; --home-ink: #ffffff; --greet-font: Bungee, Impact, sans-serif; --greet-weight: 400; --greet-size: 28px; --card: #ffffff; --card-ink: #141414; --card-sub: #555555; --card-border: 2px solid #ff7a1a; --accent: #ff7a1a; --accent-ink: #141414; --icon: #e2450f; }
 body.home-theme-aloha { --page: #0f6e6e; --page-ink: #fffaf0; --nav: #f26b5b; --nav-ink: #2a0f0b; --home-bg: #0f6e6e; --home-ink: #fffaf0; --greet-font: Lobster, Georgia, serif; --greet-weight: 400; --greet-size: 36px; --card: rgba(255,250,240,0.96); --card-ink: #0d3b3b; --card-sub: #3f6b66; --card-border: 2px solid #f6c445; --accent: #f26b5b; --accent-ink: #fffaf0; --icon: #0f6e6e; }
 body.home-theme-beer { --chrome: rgba(255,255,255,0.4); --page: #c97a12; --page-ink: #2b1500; --nav: #3b1f0e; --nav-ink: #fff3d6; --home-bg: linear-gradient(180deg, #fffaf0 0, #fffaf0 44px, #eba624 44px, #d98a14 55%, #b86a0c 100%); --home-ink: #2b1500; --greet-font: "Lilita One", Impact, sans-serif; --greet-weight: 400; --greet-size: 40px; --card: #fffaf0; --card-ink: #2b1500; --card-sub: #7a5320; --card-border: 2px solid #3b1f0e; --accent: #3b1f0e; --accent-ink: #fff3d6; --icon: #b86a0c; }
-body.home-theme-sweater { --chrome: rgba(255,255,255,0.26); --page: #8b5a2b; --page-ink: #fbf1dc; --nav: #3a2416; --nav-ink: #f1e3c4; --home-bg: repeating-linear-gradient(90deg, rgba(58,36,22,0.07) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 5px), #d3b98c; --home-ink: #3a2416; --greet-font: Sancreek, Rye, Georgia, serif; --greet-weight: 400; --greet-size: 42px; --greet-max: calc(50vw - 22px); --card: #fbf4e6; --card-ink: #3a2416; --card-sub: #6b4a2e; --card-border: 2px solid #3a2416; --accent: #3a2416; --accent-ink: #f1e3c4; --icon: #8b5a2b; }
+body.home-theme-sweater { --seg: rgba(0,0,0,0.22); --chrome: rgba(255,255,255,0.26); --page: #8b5a2b; --page-ink: #fbf1dc; --nav: #3a2416; --nav-ink: #f1e3c4; --home-bg: repeating-linear-gradient(90deg, rgba(58,36,22,0.07) 0 1.5px, transparent 1.5px 5px), repeating-linear-gradient(0deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 5px), #d3b98c; --home-ink: #3a2416; --greet-font: Sancreek, Rye, Georgia, serif; --greet-weight: 400; --greet-size: 42px; --greet-max: calc(50vw - 22px); --card: #fbf4e6; --card-ink: #3a2416; --card-sub: #6b4a2e; --card-border: 2px solid #3a2416; --accent: #3a2416; --accent-ink: #f1e3c4; --icon: #8b5a2b; }
 body.home-theme-pins { --chrome: rgba(255,255,255,0.26); --page: #c8241c; --page-ink: #ffffff; --nav: #1d2a44; --nav-ink: #ffffff; --home-bg: #fffdf6; --home-ink: #1d2a44; --greet-font: "Luckiest Guy", Impact, sans-serif; --greet-weight: 400; --greet-size: 38px; --card: #ffffff; --card-ink: #1d2a44; --card-sub: #5a6274; --card-border: 2px solid #1d2a44; --accent: #d6332a; --accent-ink: #ffffff; --icon: #d6332a; }
 body.home-theme-retro { --chrome: rgba(255,255,255,0.22); --page: #1f3a42; --page-ink: #f1e3c6; --nav: #c8372d; --nav-ink: #f6ecd6; --home-bg: #1f3a42; --home-ink: #f1e3c6; --greet-font: Righteous, "Arial Black", sans-serif; --greet-weight: 400; --greet-size: 36px; --card: #f6ecd6; --card-ink: #1f3a42; --card-sub: #4f6266; --card-border: 2px solid #f1e3c6; --accent: #c8372d; --accent-ink: #f6ecd6; --icon: #c8372d; }
 body.home-theme-bigals { --chrome: rgba(255,255,255,0.22); --page: #4a4d52; --page-ink: #ffffff; --nav: #2a7de1; --nav-ink: #ffffff; --home-bg: #e3e3df; --home-ink: #1d2a3a; --greet-font: Bangers, "Arial Black", sans-serif; --greet-weight: 400; --greet-size: 40px; --card: #ffffff; --card-ink: #1d2a3a; --card-sub: #5a626e; --card-border: 1.5px solid #b9b9b4; --accent: #2a7de1; --accent-ink: #ffffff; --icon: #2a7de1; }
 body.home-theme-rose { --chrome: rgba(255,255,255,0.16); --page: #3a0d14; --page-ink: #f8e9dc; --nav: #c8102e; --nav-ink: #fff4ec; --home-bg: radial-gradient(ellipse 90% 60% at 50% 82%, #5c1421 0, #2c0a10 55%, #14050a 100%); --home-ink: #f3dcc4; --greet-font: "Abril Fatface", Georgia, serif; --greet-weight: 400; --greet-size: 36px; --card: #fbf3ee; --card-ink: #3a0d14; --card-sub: #7a4a4e; --card-border: 2px solid #c9a24a; --accent: #b3122a; --accent-ink: #fff4ec; --icon: #b3122a; }
-body.home-theme-golfer { --chrome: rgba(255,255,255,0.5); --page: #3b4650; --page-ink: #ffffff; --nav: #1f2a44; --nav-ink: #ffffff; --home-bg: linear-gradient(90deg, #c4c8c6 0 2px, transparent 2px) 0 0 / 48px 48px, linear-gradient(0deg, #c4c8c6 0 2px, transparent 2px) 0 0 / 48px 48px, #f3f3ef; --home-ink: #1f2a44; --greet-font: "Russo One", "Arial Black", sans-serif; --greet-weight: 400; --greet-size: 28px; --card: #ffffff; --card-ink: #1f2a44; --card-sub: #5a6274; --card-border: 2px solid #1f2a44; --accent: #1f2a44; --accent-ink: #ffffff; --icon: #1f2a44; }
+body.home-theme-golfer { --seg: rgba(0,0,0,0.22); --chrome: rgba(255,255,255,0.5); --page: #3b4650; --page-ink: #ffffff; --nav: #1f2a44; --nav-ink: #ffffff; --home-bg: linear-gradient(90deg, #c4c8c6 0 2px, transparent 2px) 0 0 / 48px 48px, linear-gradient(0deg, #c4c8c6 0 2px, transparent 2px) 0 0 / 48px 48px, #f3f3ef; --home-ink: #1f2a44; --greet-font: "Russo One", "Arial Black", sans-serif; --greet-weight: 400; --greet-size: 28px; --card: #ffffff; --card-ink: #1f2a44; --card-sub: #5a6274; --card-border: 2px solid #1f2a44; --accent: #1f2a44; --accent-ink: #ffffff; --icon: #1f2a44; }
 body.home-theme-golfer #home-greet-wrap.with-sub { margin-top: -12px; }
 body.home-theme-golfer #home-subgreet { margin-top: -8px; }
 body.home-theme-fault { --chrome: rgba(255,255,255,0.18); --page: #2e4636; --page-ink: #f3f1e6; --nav: #f2c94c; --nav-ink: #22332a; --home-bg: radial-gradient(ellipse 60% 30% at 30% 22%, rgba(255,255,255,0.06), transparent 70%), radial-gradient(ellipse 50% 25% at 75% 70%, rgba(255,255,255,0.05), transparent 70%), radial-gradient(ellipse 120% 90% at 50% 45%, #355241 0, #2a4133 70%, #22362a 100%); --home-ink: #f3f1e6; --greet-font: Caveat, "Comic Sans MS", cursive; --greet-weight: 700; --greet-size: 44px; --card: #f7f4ea; --card-ink: #22332a; --card-sub: #5c6b60; --card-border: 2px solid #f3f1e6; --accent: #f2c94c; --accent-ink: #22332a; --icon: #2e7d5b; }
 @media (min-height: 740px) { body.home-theme-fault #home-greet-wrap { margin-top: 26px; } }
-body.home-theme-overline { --chrome: rgba(255,255,255,0.4); --page: #5e4026; --page-ink: #fbf1dc; --nav: #4b5320; --nav-ink: #f4ecd2; --home-bg: repeating-linear-gradient(90deg, #e8c896 0 17px, #cfa66c 17px 18px, #e2bd86 18px 35px, #cfa66c 35px 36px); --home-ink: #2a1d10; --greet-font: "Black Ops One", Impact, sans-serif; --greet-weight: 400; --greet-size: 30px; --card: #fbf6ea; --card-ink: #2a1d10; --card-sub: #5f5a3a; --card-border: 2px solid #4b5320; --accent: #b8231b; --accent-ink: #fff6ea; --icon: #4b5320; }
+body.home-theme-overline { --seg: rgba(0,0,0,0.22); --chrome: rgba(255,255,255,0.4); --page: #5e4026; --page-ink: #fbf1dc; --nav: #4b5320; --nav-ink: #f4ecd2; --home-bg: repeating-linear-gradient(90deg, #e8c896 0 17px, #cfa66c 17px 18px, #e2bd86 18px 35px, #cfa66c 35px 36px); --home-ink: #2a1d10; --greet-font: "Black Ops One", Impact, sans-serif; --greet-weight: 400; --greet-size: 30px; --card: #fbf6ea; --card-ink: #2a1d10; --card-sub: #5f5a3a; --card-border: 2px solid #4b5320; --accent: #b8231b; --accent-ink: #fff6ea; --icon: #4b5320; }
 @media (min-height: 740px) { body.home-theme-overline #home-greet-wrap { margin-top: 30px; } }
 body.home-theme-overline #home-subgreet { margin-top: -8px; }
 body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,140,0.94); border-radius: 10px; padding: 3px 9px 3px 3px; margin: -3px 0 -3px -3px; }
@@ -1219,11 +1221,12 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     </div>
     <div data-report-panel="shots">
     <div class="card hidden" id="shots-card">
-      <h2>Shot stats</h2>
+      <h2 id="shots-title">Season to date</h2>
       <p id="shots-note" style="font-size:12px;color:#6b6b6b;margin:0 0 10px;line-height:1.4;"></p>
       <div id="shots-body"></div>
     </div>
     <div class="card hidden" id="shots-count-card"></div>
+    <div class="card hidden" id="shots-weeks-card"><h2 id="shots-weeks-title">Week by week</h2><div id="shots-weeks-body"></div></div>
     </div>
     <div data-report-panel="history">
     <div class="card">
@@ -3762,7 +3765,9 @@ function applyReportTab(hasGames){
   });
   var shotsCard = document.getElementById("shots-card");
   var shotsHome = document.querySelector('[data-report-panel="' + (practiceTab ? "summary" : "shots") + '"]');
-  if (shotsCard.parentNode !== shotsHome) shotsHome.appendChild(shotsCard);
+  // league: the summary card leads the Shot Stats tab and the week-by-week card closes it; practice: both follow the summary
+  if (practiceTab) shotsHome.appendChild(shotsCard); else shotsHome.insertBefore(shotsCard, shotsHome.firstChild);
+  shotsHome.appendChild(document.getElementById("shots-weeks-card"));
   Array.prototype.forEach.call(document.querySelectorAll("[data-report-panel]"), function(panel){
     panel.classList.toggle("hidden", panel.getAttribute("data-report-panel") !== reportTab);
   });
@@ -5865,6 +5870,11 @@ function renderShots(items){
   // on the practice summary the card only appears once there is something to show
   card.classList.toggle("hidden", !gamesTotal || (practiceTab && !rows.length));
   body.innerHTML = "";
+  // a summary card first (like the Summary tab), the week-by-week table in its own card at the bottom
+  document.getElementById("shots-title").textContent = practiceTab ? "Shot stats" : "Season to date";
+  var wkCard = document.getElementById("shots-weeks-card"), wkBody = document.getElementById("shots-weeks-body");
+  wkBody.innerHTML = ""; wkCard.classList.toggle("hidden", !gamesTotal || rows.length < 2);
+  document.getElementById("shots-weeks-title").textContent = practiceTab ? "Session by session" : "Week by week";
   if (!gamesTotal) return;
   var coverage = !rows.length
     ? "Measured on nights scored frame by frame or from scoreboard photos. None saved yet."
@@ -5909,7 +5919,7 @@ function renderShots(items){
   });
   table.appendChild(tb);
   var wrap = document.createElement("div"); wrap.className = "detail-wrap"; wrap.appendChild(table);
-  body.appendChild(wrap);
+  wkBody.appendChild(wrap);
 }
 
 // ---------- shareable stats summary ----------
@@ -7395,7 +7405,7 @@ function renderDetailTable(el, items){
   var pins = 0, games = 0, rows = [], colSum = [], colN = [], ptsTot = 0, ptsN = 0;
   var t = document.createElement("table"); t.className = "nh-table";
   var hr = t.createTHead().insertRow();
-  [league ? (showLg ? "Night" : "Week") : "Session"].concat(Array.apply(null, Array(maxGames)).map(function(_, i){ return "G" + (i + 1); })).concat(["Series"]).concat(showSheetCols ? ["Pts"] : []).forEach(function(x){ var th = document.createElement("th"); th.textContent = x; if (x !== "Pts" && x.indexOf("G") === 0 || x === "Series") th.className = "nh-c"; hr.appendChild(th); });
+  [league ? (showLg ? "Night" : "Week") : "Session"].concat(Array.apply(null, Array(maxGames)).map(function(_, i){ return "G" + (i + 1); })).concat(["Series"]).concat(showSheetCols ? ["Pts"] : []).forEach(function(x){ var th = document.createElement("th"); th.textContent = x; if (x !== "Pts" && x.indexOf("G") === 0 || x === "Series") th.className = x === "Series" ? "nh-c nh-s" : "nh-c"; hr.appendChild(th); });
   var tb = document.createElement("tbody");
   data.forEach(function(d){
     var h = d.it.h, total = sum(d.sc);
@@ -7445,7 +7455,7 @@ function renderDetailTable(el, items){
   // season row at the bottom: game averages, average series, points total
   var ft = t.createTFoot().insertRow(); ft.insertCell().textContent = "Avg";
   for (var j = 0; j < maxGames; j++){ var fc = ft.insertCell(); fc.className = "nh-c"; fc.textContent = colN[j] ? (colSum[j] / colN[j]).toFixed(1) : ""; }
-  var fs = ft.insertCell(); fs.className = "nh-c"; fs.textContent = data.length ? Math.round(pins / data.length) : "";
+  var fs = ft.insertCell(); fs.className = "nh-c nh-s"; fs.textContent = data.length ? Math.round(pins / data.length) : "";
   if (showSheetCols) ft.insertCell().textContent = ptsN ? fmtPts(ptsTot) : "";
   var sumLine = document.createElement("p"); sumLine.className = "nc-season";
   sumLine.textContent = "Season: " + (pins / games).toFixed(1) + " average · " + plural(games, "game");
