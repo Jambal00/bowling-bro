@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:01">
+<meta name="bb-version" content="2026-12-05 19:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7364,7 +7364,7 @@ function renderDetailTable(el, items){
     tr.addEventListener("click", open);
     tr.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
     var extra = null;
-    if (editKey === d.key || h.note){
+    if (editKey === d.key){   // notes and details only show on the opened night
       extra = document.createElement("tr"); extra.className = "nh-detail";
       var ec = extra.insertCell(); ec.colSpan = maxGames + 2 + (showSheetCols ? 1 : 0);
       if (editKey === d.key){
