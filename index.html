@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:59">
+<meta name="bb-version" content="2026-12-05 19:01">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -294,18 +294,28 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .work-on { background: #eef3ff; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-top: 12px; color: #1a1a1a; }
 .night-card { padding: 12px 2px; border-bottom: 1px solid #ece9df; cursor: pointer; }
 .night-card.editing { background: #eef3fe; border-radius: 10px; padding: 12px 10px; }
-.nc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #5b5b5b; }
+.nc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: #5b5b5b; }
 .nc-mid { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 4px; }
-.nc-ser { font-size: 22px; font-weight: 800; color: #1a1a1a; } .nc-ser small { font-size: 12px; color: #5b5b5b; font-weight: 600; }
+.nc-ser { font-size: 22px; font-weight: 800; color: #1a1a1a; } .nc-ser small { font-size: 13px; color: #6b6b6b; font-weight: 500; }
 .nc-ser .nc-hc { color: #8a877c; } .nc-ser small.nc-hcl { color: #6b6b6b; }
 .nc-games { font-size: 14px; margin-top: 3px; color: #1a1a1a; }
 .night-card .good, .nc-legend .good { color: #1d7a46; font-weight: 700; } .night-card .bad, .nc-legend .bad { color: #b3261e; font-weight: 700; }
 .nc-pts { text-align: right; font-size: 16px; font-weight: 700; color: #1a1a1a; } .nc-pts small { font-size: 12px; color: #5b5b5b; font-weight: 600; }
-.nc-dots { font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
-.nc-bot { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #1a1a1a; margin-top: 6px; }
-.nc-note { color: #5b5b5b; font-style: italic; }
+.nc-dots { font-size: 13px; letter-spacing: 2px; margin: 0; }
+.nc-bot { font-size: 13px; color: #5b5b5b; margin-top: 6px; line-height: 1.4; }
+.nc-note { font-size: 13px; color: #5b5b5b; font-style: italic; margin-top: 4px; }
 .nc-season { font-size: 13px; color: #1a1a1a; margin: 0 0 4px; font-weight: 600; }
 .nc-legend { font-size: 12px; color: #5b5b5b; margin: 0 0 6px; line-height: 1.4; }
+.nh-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.nh-table th { font-size: 11px; color: #77756c; font-weight: 600; text-align: right; padding: 4px 4px 6px; border-bottom: 1px solid #e6e3d8; }
+.nh-table th:first-child, .nh-table td:first-child { text-align: left; }
+.nh-table td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; vertical-align: top; }
+.nh-row { cursor: pointer; } .nh-row.editing td { background: #eef3fe; }
+.nh-wk b { display: block; font-size: 14px; } .nh-sub { display: block; font-size: 11px; color: #6b6b6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+.nh-ser { font-weight: 800; } .nh-ser.good { color: #1d7a46; } .nh-ser.bad { color: #b3261e; }
+.nh-pts { font-weight: 700; } .nh-pts .res-dots { font-size: 10px; }
+.nh-detail td { text-align: left; font-size: 12px; color: #5b5b5b; padding: 2px 4px 8px; }
+.nh-table tfoot td { font-size: 12px; color: #5b5b5b; font-weight: 600; border-bottom: none; padding-top: 8px; }
 .lg-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .lg-table th { font-size: 11px; color: #77756c; font-weight: 600; text-align: right; padding: 4px 4px 6px; border-bottom: 1px solid #e6e3d8; }
 .lg-table td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; }
@@ -5580,7 +5590,7 @@ function sheetWeekRes(wk){
   if (!res && b.won && pts !== null && b.won.filter(Boolean).length + (b.wonSeries ? 1 : 0) === pts)
     res = b.won.map(function(x){ return x ? "W" : "L"; }).concat([b.wonSeries ? "W" : "L"]);
   var lanesOf = prev && (prev.schedule[String(wk)] || []).filter(function(g){ return g.teams.indexOf(b.team) >= 0; })[0];
-  return { week: wk, b: b, pts: pts, hcIn: hc, res: res, lanes: lanesOf ? lanesOf.lanes : null, oppName: o ? firstLast(o.name) : null };
+  return { week: wk, b: b, pts: pts, hcIn: hc, res: res, lanes: lanesOf ? lanesOf.lanes : null, oppName: o ? firstLast(o.name) : null, oppTeam: o ? sheetTeamName(W, o.team) : null };
 }
 function sheetNight(h){
   if (!inSheetLeague()) return null;
@@ -7320,69 +7330,70 @@ function renderDetailTable(el, items){
     pHint.textContent = "Tap a session to see its game scores, add a note, or delete it.";
     el.appendChild(pHint);
   } else {
-  // one card per night, newest first: scratch and handicap series, the games, points with dots, night vs season average
-  var pins = 0, games = 0, cards = [];
-  function tone(span, cls){ if (cls) span.className = cls; return span; }
+  // a compact table, newest first: week (opponent under it), the games, series, points with dots.
+  // Only the series is coloured by goals; tapping a row opens its details, note and delete underneath.
+  var pins = 0, games = 0, rows = [], colSum = [], colN = [], ptsTot = 0, ptsN = 0;
+  var t = document.createElement("table"); t.className = "nh-table";
+  var hr = t.createTHead().insertRow();
+  [league ? (showLg ? "Night" : "Week") : "Session"].concat(Array.apply(null, Array(maxGames)).map(function(_, i){ return "G" + (i + 1); })).concat(["Series"]).concat(showSheetCols ? ["Pts"] : []).forEach(function(x){ var th = document.createElement("th"); th.textContent = x; hr.appendChild(th); });
+  var tb = document.createElement("tbody");
   data.forEach(function(d){
     var h = d.it.h, total = sum(d.sc);
     pins += total; games += d.sc.length;
+    d.sc.forEach(function(x, i){ colSum[i] = (colSum[i] || 0) + x; colN[i] = (colN[i] || 0) + 1; });
     var avg = total / d.sc.length, run = pins / games, sn = showSheetCols ? sheetNight(h) : null;
-    var c = document.createElement("div"); c.className = "night-card" + (editKey === d.key ? " editing" : ""); c.setAttribute("role", "button"); c.tabIndex = 0;
-    var top = document.createElement("div"); top.className = "nc-top";
-    var where = [sn ? "Week " + sn.week : String(h.date || "").replace(/\/\d{4}$/, "")];
-    if (sn && sn.lanes) where.push("lanes " + sn.lanes);
-    if (sn && sn.oppName) where.push("vs " + sn.oppName);
-    if (showLg) where.push(leagueShort(leagueOf(h)));
-    var wl = document.createElement("span"); wl.textContent = where.join(" · "); top.appendChild(wl);
-    var tag = sheetTagFor(h); if (tag) wl.appendChild(tag);
-    if (sn) { var dt = document.createElement("span"); dt.textContent = String(h.date || "").replace(/\/\d{4}$/, ""); top.appendChild(dt); }
-    c.appendChild(top);
-    var mid = document.createElement("div"); mid.className = "nc-mid";
-    var left = document.createElement("div");
-    var ser = document.createElement("div"); ser.className = "nc-ser";
-    ser.appendChild(tone(cell("span", total), vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length)));
-    ser.appendChild(cell("small", " scratch"));
-    if (sn && sn.hcIn !== null){ ser.appendChild(cell("span", " · " + (total + 3 * sn.hcIn), "nc-hc")); ser.appendChild(cell("small", " hdcp", "nc-hcl")); }
-    left.appendChild(ser);
-    var gl = document.createElement("div"); gl.className = "nc-games";
-    d.sc.forEach(function(x, i){ if (i) gl.appendChild(document.createTextNode(" · ")); gl.appendChild(tone(cell("span", x), gameCls(x))); });
-    left.appendChild(gl); mid.appendChild(left);
-    if (sn && sn.pts !== null){
-      var pt = document.createElement("div"); pt.className = "nc-pts";
-      var pv = document.createElement("div"); pv.textContent = fmtPts(sn.pts); pv.appendChild(cell("small", " of 4")); pt.appendChild(pv);
-      if (sn.res){ var dd = resDots(sn.res); dd.className += " nc-dots"; pt.appendChild(dd); }
-      mid.appendChild(pt);
+    var tr = document.createElement("tr"); tr.className = "nh-row" + (editKey === d.key ? " editing" : ""); tr.tabIndex = 0; tr.setAttribute("role", "button");
+    var wc = tr.insertCell(); wc.className = "nh-wk";
+    wc.appendChild(cell("b", sn ? "Wk " + sn.week : String(h.date || "").replace(/\/\d{4}$/, "")));
+    var subTxt = sn && sn.oppTeam ? sn.oppTeam : (sn ? String(h.date || "").replace(/\/\d{4}$/, "") : "");
+    if (showLg) subTxt = leagueShort(leagueOf(h)) + (subTxt ? " · " + subTxt : "");
+    if (subTxt) wc.appendChild(cell("span", subTxt, "nh-sub"));
+    var tag = sheetTagFor(h); if (tag && tag.textContent !== "SHEET") wc.appendChild(tag);
+    for (var i = 0; i < maxGames; i++) tr.insertCell().textContent = isNum(d.sc[i]) ? d.sc[i] : "";
+    var sc2 = tr.insertCell(); sc2.textContent = total; sc2.className = "nh-ser " + vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length);
+    if (showSheetCols){
+      var pc = tr.insertCell(); pc.className = "nh-pts";
+      if (sn && sn.pts !== null){ pc.appendChild(document.createTextNode(fmtPts(sn.pts))); ptsTot += sn.pts; ptsN++; if (sn.res) pc.appendChild(resDots(sn.res)); }
     }
-    c.appendChild(mid);
-    var bot = document.createElement("div"); bot.className = "nc-bot";
-    var na = document.createElement("span"); na.textContent = "Night avg "; na.appendChild(tone(cell("b", avg.toFixed(1)), vsGoal(avg, G.average, G.floor))); bot.appendChild(na);
-    var sa = document.createElement("span"); sa.textContent = "Season avg "; sa.appendChild(cell("b", run.toFixed(1))); bot.appendChild(sa);
-    if (h.note || (d.it.local && cloud.col)){ var nt = cell("span", (h.note || "") + (d.it.local && cloud.col ? (h.note ? " · " : "") + "this device only" : ""), "nc-note"); bot.appendChild(nt); }
-    c.appendChild(bot);
     function open(){
       if (editKey === d.key){ editKey = null; editDraft = null; }
       else { editKey = d.key; editDraft = { rank: isNum(h.rank) ? String(h.rank) : "", note: h.note || "", leagueId: leagueOf(h) }; }
       pendingDeleteKey = null;
       renderHistory();
     }
-    c.addEventListener("click", open);
-    c.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
-    c.setAttribute("data-key", d.key);
-    cards.push(c);
+    tr.addEventListener("click", open);
+    tr.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+    var extra = null;
+    if (editKey === d.key || h.note){
+      extra = document.createElement("tr"); extra.className = "nh-detail";
+      var ec = extra.insertCell(); ec.colSpan = maxGames + 2 + (showSheetCols ? 1 : 0);
+      if (editKey === d.key){
+        var bits = [];
+        if (sn && sn.hcIn !== null) bits.push((total + 3 * sn.hcIn) + " with handicap");
+        bits.push("night avg " + avg.toFixed(1)); bits.push("season avg after " + run.toFixed(1));
+        if (sn && sn.lanes) bits.push("lanes " + sn.lanes);
+        bits.push(String(h.date || ""));
+        ec.appendChild(cell("div", bits.join(" · ")));
+      }
+      if (h.note) ec.appendChild(cell("div", h.note, "nc-note"));
+      if (d.it.local && cloud.col) ec.appendChild(cell("div", "this device only", "nc-note"));
+    }
+    rows.push([tr, extra, d.key]);
   });
+  rows.reverse().forEach(function(r){ tb.appendChild(r[0]); if (r[1]) tb.appendChild(r[1]); r[0].setAttribute("data-key", r[2]); });
+  t.appendChild(tb);
+  // season row at the bottom: game averages, average series, points total
+  var ft = t.createTFoot().insertRow(); ft.insertCell().textContent = "Avg";
+  for (var j = 0; j < maxGames; j++) ft.insertCell().textContent = colN[j] ? (colSum[j] / colN[j]).toFixed(1) : "";
+  ft.insertCell().textContent = data.length ? Math.round(pins / data.length) : "";
+  if (showSheetCols) ft.insertCell().textContent = ptsN ? fmtPts(ptsTot) : "";
   var sumLine = document.createElement("p"); sumLine.className = "nc-season";
-  sumLine.textContent = "Season: " + (pins / games).toFixed(1) + " average · " + pins.toLocaleString() + " pins · " + plural(games, "game") +
-    (showSheetCols && sheetLg && sheetBowler(sheetLatest(), sheetLg.me) ? " · " + fmtPts(sheetBowler(sheetLatest(), sheetLg.me).mp || 0) + " points" : "");
+  sumLine.textContent = "Season: " + (pins / games).toFixed(1) + " average · " + plural(games, "game");
   el.appendChild(sumLine);
-  if (G.average !== null || G.floor !== null){
-    var lg2 = document.createElement("p"); lg2.className = "nc-legend";
-    lg2.innerHTML = 'Scores use your goals: <b class="good">green</b>' + (G.average !== null ? " at or above " + G.average : "") + ', <b class="bad">red</b>' + (G.floor !== null ? " under " + G.floor : "") + ", black in between.";
-    el.appendChild(lg2);
-  }
-  cards.reverse().forEach(function(c){ el.appendChild(c); });
+  el.appendChild(t);
   var hint = document.createElement("p");
   hint.style.cssText = "font-size:11px;color:#999;margin:8px 0 0;";
-  hint.textContent = "Tap a night to add a note" + (multiLeague() ? ", move it to another league" : "") + ", or to delete it.";
+  hint.textContent = "Tap a night for its details, to add a note" + (multiLeague() ? ", move it to another league" : "") + ", or to delete it." + (G.series !== null ? " Series in green met your series goal; red is under your lowest game goal three times over." : "");
   el.appendChild(hint);
   }
 
@@ -7464,8 +7475,12 @@ function renderDetailTable(el, items){
   shareBtn.textContent = "Share this session";
   shareBtn.addEventListener("click", function(){ openSessionShare(editing.it.h); });
   box.appendChild(shareBtn);
-  var under = el.querySelector('.night-card[data-key="' + editKey + '"]');
-  if (under && under.nextSibling) el.insertBefore(box, under.nextSibling); else el.appendChild(box);
+  var under = el.querySelector('.nh-row[data-key="' + editKey + '"]');
+  if (under){
+    var after = under.nextElementSibling && under.nextElementSibling.classList.contains("nh-detail") ? under.nextElementSibling : under;
+    var br = document.createElement("tr"), bc = br.insertCell(); bc.colSpan = under.cells.length; bc.appendChild(box);
+    after.parentNode.insertBefore(br, after.nextSibling);
+  } else el.appendChild(box);
 }
 function updateSeriesMeta(it, draft){
   var h = it.h;
