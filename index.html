@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="">
+<meta name="bb-version" content="2026-12-05 19:32">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4282,7 +4282,7 @@ function renderLeaguePage(){
   [["week", "Matchup"], ["standings", "Standings"], ["season", "Season"], ["records", "Highs/Lows"]].forEach(function(t){
     var b = add(tabs, "button", t[0] === lgTab ? "selected" : "", t[1]); b.setAttribute("role", "tab");
     // Season opens with the latest week already open
-    b.addEventListener("click", function(){ lgTab = t[0]; lgOpenWeek = null;   // Season opens with every week collapsed renderLeaguePage(); });
+    b.addEventListener("click", function(){ lgTab = t[0]; lgOpenWeek = null; /* Season opens with every week collapsed */ renderLeaguePage(); });
   });
   if (lgTab === "records"){ renderTeamRecords(el, true); return; }
 
