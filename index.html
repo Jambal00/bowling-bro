@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:05">
+<meta name="bb-version" content="2026-12-05 19:10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -311,9 +311,11 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .nh-table th:first-child, .nh-table td:first-child { text-align: left; }
 .nh-table td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; vertical-align: top; }
 .nh-row { cursor: pointer; } .nh-row.editing td { background: #eef3fe; }
-.nh-wk b { display: block; font-size: 14px; } .nh-sub { display: block; font-size: 11px; color: #6b6b6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
-.nh-ser { font-weight: 800; } .nh-ser.good { color: #1d7a46; } .nh-ser.bad { color: #b3261e; }
-.nh-pts { font-weight: 700; } .nh-pts .res-dots { font-size: 10px; }
+.nh-wk b { display: block; font-size: 14px; } .nh-sub { display: block; font-size: 11px; color: #6b6b6b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+.nh-table .nh-c { text-align: center; padding-left: 2px; padding-right: 8px; }
+.nh-g, .nh-ser, .nh-pts { font-size: 14px; font-weight: 600; }
+.nh-g.good, .nh-ser.good { color: #1d7a46; } .nh-g.bad, .nh-ser.bad { color: #b3261e; }
+.nh-pts { white-space: nowrap; } .nh-pts .res-dots { font-size: 9px; letter-spacing: -1px; }
 .nh-detail td { text-align: left; font-size: 12px; color: #5b5b5b; padding: 2px 4px 8px; }
 .nh-table tfoot td { font-size: 12px; color: #5b5b5b; font-weight: 600; border-bottom: none; padding-top: 8px; }
 .lg-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -7331,11 +7333,11 @@ function renderDetailTable(el, items){
     el.appendChild(pHint);
   } else {
   // a compact table, newest first: week (opponent under it), the games, series, points with dots.
-  // Only the series is coloured by goals; tapping a row opens its details, note and delete underneath.
+  // Games and series are coloured by goals; tapping a row opens its details, note and delete underneath.
   var pins = 0, games = 0, rows = [], colSum = [], colN = [], ptsTot = 0, ptsN = 0;
   var t = document.createElement("table"); t.className = "nh-table";
   var hr = t.createTHead().insertRow();
-  [league ? (showLg ? "Night" : "Week") : "Session"].concat(Array.apply(null, Array(maxGames)).map(function(_, i){ return "G" + (i + 1); })).concat(["Series"]).concat(showSheetCols ? ["Pts"] : []).forEach(function(x){ var th = document.createElement("th"); th.textContent = x; hr.appendChild(th); });
+  [league ? (showLg ? "Night" : "Week") : "Session"].concat(Array.apply(null, Array(maxGames)).map(function(_, i){ return "G" + (i + 1); })).concat(["Series"]).concat(showSheetCols ? ["Pts"] : []).forEach(function(x){ var th = document.createElement("th"); th.textContent = x; if (x !== "Pts" && x.indexOf("G") === 0 || x === "Series") th.className = "nh-c"; hr.appendChild(th); });
   var tb = document.createElement("tbody");
   data.forEach(function(d){
     var h = d.it.h, total = sum(d.sc);
@@ -7349,8 +7351,8 @@ function renderDetailTable(el, items){
     if (showLg) subTxt = leagueShort(leagueOf(h)) + (subTxt ? " · " + subTxt : "");
     if (subTxt) wc.appendChild(cell("span", subTxt, "nh-sub"));
     var tag = sheetTagFor(h); if (tag && tag.textContent !== "SHEET") wc.appendChild(tag);
-    for (var i = 0; i < maxGames; i++) tr.insertCell().textContent = isNum(d.sc[i]) ? d.sc[i] : "";
-    var sc2 = tr.insertCell(); sc2.textContent = total; sc2.className = "nh-ser " + vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length);
+    for (var i = 0; i < maxGames; i++){ var gc = tr.insertCell(); gc.className = "nh-g nh-c"; if (isNum(d.sc[i])){ gc.textContent = d.sc[i]; gc.className += " " + vsGoal(d.sc[i], G.average, G.floor); } }
+    var sc2 = tr.insertCell(); sc2.textContent = total; sc2.className = "nh-ser nh-c " + vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length);
     if (showSheetCols){
       var pc = tr.insertCell(); pc.className = "nh-pts";
       if (sn && sn.pts !== null){ pc.appendChild(document.createTextNode(fmtPts(sn.pts))); ptsTot += sn.pts; ptsN++; if (sn.res) pc.appendChild(resDots(sn.res)); }
@@ -7384,8 +7386,8 @@ function renderDetailTable(el, items){
   t.appendChild(tb);
   // season row at the bottom: game averages, average series, points total
   var ft = t.createTFoot().insertRow(); ft.insertCell().textContent = "Avg";
-  for (var j = 0; j < maxGames; j++) ft.insertCell().textContent = colN[j] ? (colSum[j] / colN[j]).toFixed(1) : "";
-  ft.insertCell().textContent = data.length ? Math.round(pins / data.length) : "";
+  for (var j = 0; j < maxGames; j++){ var fc = ft.insertCell(); fc.className = "nh-c"; fc.textContent = colN[j] ? (colSum[j] / colN[j]).toFixed(1) : ""; }
+  var fs = ft.insertCell(); fs.className = "nh-c"; fs.textContent = data.length ? Math.round(pins / data.length) : "";
   if (showSheetCols) ft.insertCell().textContent = ptsN ? fmtPts(ptsTot) : "";
   var sumLine = document.createElement("p"); sumLine.className = "nc-season";
   sumLine.textContent = "Season: " + (pins / games).toFixed(1) + " average · " + plural(games, "game");
@@ -7393,7 +7395,7 @@ function renderDetailTable(el, items){
   el.appendChild(t);
   var hint = document.createElement("p");
   hint.style.cssText = "font-size:11px;color:#999;margin:8px 0 0;";
-  hint.textContent = "Tap a night for its details, to add a note" + (multiLeague() ? ", move it to another league" : "") + ", or to delete it." + (G.series !== null ? " Series in green met your series goal; red is under your lowest game goal three times over." : "");
+  hint.textContent = "Tap a night for its details, to add a note" + (multiLeague() ? ", move it to another league" : "") + ", or to delete it." + (G.average !== null || G.floor !== null || G.series !== null ? " Green met your goal; red is under your lowest game goal." : "");
   el.appendChild(hint);
   }
 
