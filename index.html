@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:54">
+<meta name="bb-version" content="2026-12-05 18:55">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5626,15 +5626,6 @@ function renderStatsExtras(items){
       var last = sheetWeekRes(L.week);
       var ls = tile("Last night", last && last.pts !== null ? fmtPts(last.pts) : "—", last && last.pts !== null ? "of 4" : "");
       if (last && last.res) ls.appendChild(resDots(last.res));
-      var lines = add(c, "div", "rank-lines");
-      if (inField && ar > 1){
-        var above = field.filter(function(x){ return avg(x) > avg(me); }).sort(function(a, z){ return avg(a) - avg(z); })[0];
-        add(lines, "div", "", (avg(above) - avg(me)).toFixed(1) + " pins behind " + firstLast(above.name) + " for #" + (ar - 1) + " by average.");
-      } else if (inField) add(lines, "div", "", "Highest average in the league.");
-      if (pr > 1){
-        var up = all.filter(function(x){ return (x.mp || 0) > (me.mp || 0); }).sort(function(a, z){ return (a.mp || 0) - (z.mp || 0); })[0];
-        add(lines, "div", "", fmtPts((up.mp || 0) - (me.mp || 0)) + " points behind " + firstLast(up.name) + " in points.");
-      } else add(lines, "div", "", "Most points in the league.");
     }
   }
 
