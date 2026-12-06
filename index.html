@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:42">
+<meta name="bb-version" content="2026-12-05 18:49">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1141,6 +1141,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div id="stats-leagues"></div>
     <div class="report-tabs" id="report-tabs" role="tablist">
       <button data-report-tab="summary" role="tab">Summary</button>
+      <button data-report-tab="grid" role="tab">Rankings</button>
       <button data-report-tab="shots" role="tab">Shot Stats</button>
       <button data-report-tab="history" role="tab">History</button>
     </div>
@@ -1170,6 +1171,9 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <div id="chart-holder"></div>
       <p id="chart-readout" style="font-size:12px;color:#444;margin:6px 0 0;min-height:30px;"></p>
     </div>
+    </div>
+    <div data-report-panel="grid">
+    <div class="card hidden" id="stats-grid-card"></div>
     </div>
     <div data-report-panel="shots">
     <div class="card hidden" id="shots-card">
@@ -3705,11 +3709,13 @@ function applyReportTab(hasGames){
   // shot stats sit on its Summary instead of a tab of their own.
   if (reportTab === "goals") reportTab = "summary";   // goals have their own screen now
   if (practiceTab && reportTab === "shots") reportTab = "summary";
+  var gridOn = sheetStatsOn();
+  if (!gridOn && reportTab === "grid") reportTab = "summary";
   Array.prototype.forEach.call(document.querySelectorAll("#report-tabs button"), function(btn){
     var t = btn.getAttribute("data-report-tab"), on = t === reportTab;
     btn.classList.toggle("selected", on);
     btn.setAttribute("aria-selected", on ? "true" : "false");
-    btn.classList.toggle("hidden", practiceTab && (t === "goals" || t === "shots"));
+    btn.classList.toggle("hidden", (practiceTab && (t === "goals" || t === "shots")) || (t === "grid" && !gridOn));
     if (t === "history") btn.textContent = practiceTab ? "Sessions" : "History";
   });
   var shotsCard = document.getElementById("shots-card");
@@ -4328,16 +4334,8 @@ function renderLeaguePage(){
     add(c7, "p", "lg-fine", "Team rows are with handicap; bowlers are scratch. Red marks the weakest game.");
   }
 
-  // standings: a Team | Individual switch, like Records
-  if (lgTab === "standings"){
-    var stg = add(el, "div", "row lg-toggle");
-    [["team", "Teams"], ["individual", "Individuals"]].forEach(function(t){
-      var w = add(stg, "div"), b = add(w, "button", "full" + (stTab === t[0] ? " primary" : ""), t[1]);
-      b.addEventListener("click", function(){ stTab = t[0]; renderLeaguePage(); });
-    });
-  }
-  renderIndividualStandings(card("Individual standings", "Every bowler in the league after Week " + W.week + ". Tap a column to sort.", stTab === "individual" ? "standings" : "-"), myT);
-  var c4 = card("Standings", "After Week " + W.week, stTab === "team" ? "standings" : "-");
+  // standings: teams only (every bowler's numbers live in Your Stats > Rankings)
+  var c4 = card("Standings", "After Week " + W.week, "standings");
   var st = add(c4, "table", "lg-table lg-stand"), sh = add(add(st, "thead"), "tr");
   ["", "Team", "Points", "Pts back", "Win %"].forEach(function(x){ add(sh, "th", "", x); });
   var sb2 = add(st, "tbody");
@@ -5586,7 +5584,13 @@ function renderStatsExtras(items){
   function el(id){ return document.getElementById(id); }
   function add(parent, tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.appendChild(n); return n; }
   var league = historyTab !== "practice", on = sheetStatsOn();
-  ["rank-card", "bygame-card", "spread-card", "shots-count-card", "patterns-card"].forEach(function(id){ el(id).innerHTML = ""; el(id).classList.add("hidden"); });
+  ["rank-card", "bygame-card", "spread-card", "shots-count-card", "patterns-card", "stats-grid-card"].forEach(function(id){ el(id).innerHTML = ""; el(id).classList.add("hidden"); });
+  if (on){
+    var gc = el("stats-grid-card"); gc.classList.remove("hidden");
+    add(gc, "h2", "", "Rankings");
+    add(gc, "p", "card-sub", "Every bowler in the league after Week " + sheetLatest().week + ". Tap a column to sort. Your team is shaded; you're in bold.");
+    renderIndividualStandings(gc, sheetMyTeam());
+  }
 
   // where you rank (league sheet only)
   if (on){
@@ -5615,10 +5619,10 @@ function renderStatsExtras(items){
         var up = all.filter(function(x){ return (x.mp || 0) > (me.mp || 0); }).sort(function(a, z){ return (a.mp || 0) - (z.mp || 0); })[0];
         add(lines, "div", "", fmtPts((up.mp || 0) - (me.mp || 0)) + " points behind " + firstLast(up.name) + " in points.");
       } else add(lines, "div", "", "Most points in the league.");
-      var go = add(c, "button", "full", "See the full league grid ›"); go.type = "button"; go.style.marginTop = "12px";
+      var go = add(c, "button", "full", "See all the rankings ›"); go.type = "button"; go.style.marginTop = "12px";
       go.addEventListener("click", function(){
-        openLeaguePage(); lgTab = "standings"; stTab = "individual"; renderLeaguePage();
-        setTimeout(function(){ var r = document.querySelector("#league-body tr.me"); if (r) r.scrollIntoView({ block: "center" }); }, 60);
+        reportTab = "grid"; applyReportTab(true);
+        setTimeout(function(){ var r = document.querySelector("#stats-grid-card tr.me"); if (r) r.scrollIntoView({ block: "center" }); }, 60);
       });
     }
   }
