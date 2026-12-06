@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 13:50">
+<meta name="bb-version" content="2026-12-06 14:33">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1130,7 +1130,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <div id="teamcheck-lines"></div>
       <div class="row" style="margin-top:4px;">
         <div><button class="full" id="teamcheck-cancel">Discard</button></div>
-        <div><button class="primary full" id="teamcheck-save">Save all</button></div>
+        <p id="teamcheck-msg" class="hidden" style="font-size:13px;color:#b3261e;margin:0 0 8px;line-height:1.4;"></p><div><button class="primary full" id="teamcheck-save">Save all</button></div>
       </div>
     </div>
 
@@ -2361,6 +2361,7 @@ function startCloud(){
     if (!sheetLg) loadLeagueSheet().then(function(){ syncSheetNights(); renderHistory(); if (!document.getElementById("view-home").classList.contains("hidden")) renderHome(); teamSend(); teamPull(); });
     else { syncSheetNights(); teamPull(); }
     renderHistory();
+    retryPhotoSync();
   }, function(e){
     cloud.col = null; cloud.ready = true; cloud.why = "the database reported \"" + ((e && e.code) || "an error") + "\"";
     renderHistory();
@@ -2831,17 +2832,30 @@ function savePhotoNight(){
   statusEl.classList.remove("photo-error");
   if (renderClash("photo")) return;
   if (state.practice){ statusEl.textContent = "Test mode is on, so these games are not being saved."; return; }
-  n.saved = true; saveState();
+  n.saved = true; n.pendingSync = true; saveState();
   var doc = photoNightDoc(), what = plural(doc.games.length, "game") + " saved to your " + (doc.type === "practice" ? "practice log" : "season history") + ".";
-  if (!cloud.col){ saveSeriesLocal(doc); statusEl.textContent = what + " (On this device only.)"; renderHistory(); return; }
-  statusEl.textContent = "Saving…";
-  photoWrite = photoWrite.then(function(){ return cloud.col.doc(doc.id).set(doc); }).then(function(){
-    statusEl.textContent = what;
+  var notYet = plural(doc.games.length, "game") + " on this phone, but not saved to your account yet. It keeps trying; leave this screen open or come back to it.";
+  if (!cloud.col){ saveSeriesLocal(doc); statusEl.textContent = notYet; statusEl.classList.add("photo-error"); renderHistory(); return photoWrite; }
+  statusEl.textContent = "Saving…"; photoInFlight++;
+  // a write that never answers (phone asleep, connection dropped) must not hold up every save after it
+  photoWrite = photoWrite.then(function(){
+    return Promise.race([cloud.col.doc(doc.id).set(doc), new Promise(function(_, no){ setTimeout(function(){ no(new Error("timeout")); }, 20000); })]);
+  }).then(function(){
+    photoInFlight--;
+    if (state.photoNight && state.photoNight.id === doc.id && state.photoNight.games.length === doc.games.length){ state.photoNight.pendingSync = false; saveState(); }
+    statusEl.classList.remove("photo-error"); statusEl.textContent = what;
   }, function(){
+    photoInFlight--;
     saveSeriesLocal(doc);
-    statusEl.textContent = "Couldn't reach your account, so this is saved on this device for now. It will try again with your next game.";
+    statusEl.classList.add("photo-error"); statusEl.textContent = notYet;
   });
+  return photoWrite;
 }
+// a photo night whose last save didn't reach the account tries again when the app comes back or the account loads
+var photoInFlight = 0;
+function retryPhotoSync(){ if (!photoInFlight && photoActive() && state.photoNight.pendingSync !== false && state.photoNight.games.length && cloud.col && !state.practice) savePhotoNight(); }
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") retryPhotoSync(); });
+window.addEventListener("online", retryPhotoSync);
 document.getElementById("photo-date").addEventListener("change", function(e){
   var v = e.target.value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > todayIso()){ e.target.value = state.photoNight.date; return; }
@@ -2849,6 +2863,24 @@ document.getElementById("photo-date").addEventListener("change", function(e){
   savePhotoNight();
 });
 document.getElementById("photo-done-btn").addEventListener("click", function(){
+  var n = state.photoNight, btn = this, statusEl = document.getElementById("photo-status");
+  // don't close out a night the account doesn't have yet: save once more and wait for the answer
+  if (n && n.games.length && n.pendingSync !== false && !state.practice){   // nights from before this check have no flag: save them once
+    btn.disabled = true; btn.textContent = "Saving to your account…";
+    Promise.resolve(savePhotoNight()).then(function(){
+      btn.disabled = false; btn.textContent = "Done for tonight";
+      if (state.photoNight && state.photoNight.pendingSync){
+        statusEl.classList.add("photo-error");
+        statusEl.textContent = "Your games aren't saved to your account yet, so this night stays open on this phone. Check your connection and tap Done for tonight again.";
+        return;
+      }
+      finishPhotoNight();
+    });
+    return;
+  }
+  finishPhotoNight();
+});
+function finishPhotoNight(){
   var wasPractice = sessionType() === "practice";
   state.photoNight = null; state.lanes = "";
   state.sessionType = "league"; state.sessionLeague = null;
@@ -2858,7 +2890,7 @@ document.getElementById("photo-done-btn").addEventListener("click", function(){
   saveState();
   historyTab = wasPractice ? "practice" : "league"; reportTab = "history";
   renderHistory(); showView("history");
-});
+}
 
 // --- picking and cropping the photo ---
 var cropImg = document.getElementById("crop-img"), cropBox = document.getElementById("crop-box"), cropStage = document.getElementById("crop-stage");
@@ -3279,18 +3311,27 @@ function renderTeamCheck(){
     row.appendChild(who); row.appendChild(sc); row.appendChild(fx);
     box.appendChild(row);
   });
+  document.getElementById("teamcheck-msg").classList.add("hidden");
   var save = document.getElementById("teamcheck-save");
   save.disabled = false;
   save.textContent = allOk ? "Save all" : "Save anyway";
 }
 document.getElementById("teamcheck-cancel").addEventListener("click", function(){ teamRows = []; photoBack(); });
 document.getElementById("teamcheck-save").addEventListener("click", function(){
-  var picked = teamRows.filter(function(r){ return r.on; }), n = state.photoNight, gameNo = teamGame, sent = [], kept = false;
+  var picked = teamRows.filter(function(r){ return r.on; }), n = state.photoNight, gameNo = teamGame, sent = [], kept = false, skipped = [];
+  var lineBad = function(r){ var keep = sheet; sheet = r.sheet; var res = sheetResult(); sheet = keep; return res.firstBad !== null || res.firstMissing !== null; };
+  // your own line has to add up before anything is saved: stop here instead of quietly leaving it out
+  var myRow = picked.filter(function(r){ return r.mate.me; })[0];
+  if (myRow && lineBad(myRow)){
+    var tm = document.getElementById("teamcheck-msg");
+    tm.textContent = "Your line still has a box that needs fixing. Tap Check next to your name, fix it, then save."; tm.classList.remove("hidden");
+    return;
+  }
   var meName = (teamMates().filter(function(m){ return m.me; })[0] || {}).first || "a teammate";
   picked.forEach(function(r){
     var keep = sheet; sheet = r.sheet;
     var res = sheetResult(); sheet = keep;
-    if (res.firstBad !== null || res.firstMissing !== null) return;
+    if (res.firstBad !== null || res.firstMissing !== null){ skipped.push(r.mate.first); return; }
     var g = newGame();
     res.frames.forEach(function(fr, i){
       g.frames[i].balls = fr.nums.map(function(v){ return { knocked: v, ballUsed: "" }; });
@@ -3311,13 +3352,15 @@ document.getElementById("teamcheck-save").addEventListener("click", function(){
   teamRows = []; saveState();
   renderPhoto(); photoStep("home"); savePhotoNight();
   teamSend();
-  if (sent.length){
-    photoSay((kept ? "You already had a Game " + gameNo + ", so yours wasn't changed. " : "Saved your Game " + gameNo + ". ") + "Sent Game " + gameNo + " to " + (sent.length > 1 ? sent.slice(0, -1).join(", ") + " and " + sent[sent.length - 1] : sent[0]) + ".");
-  }
+  var msg = [];
+  if (kept) msg.push("You already had a Game " + gameNo + ", so yours wasn't changed.");
+  if (sent.length) msg.push("Sent Game " + gameNo + " to " + (sent.length > 1 ? sent.slice(0, -1).join(", ") + " and " + sent[sent.length - 1] : sent[0]) + ".");
+  if (skipped.length) msg.push("Not sent to " + skipped.join(" and ") + ": " + (skipped.length > 1 ? "their lines need" : "that line needs") + " fixing.");
+  if (msg.length) photoSay(msg.join(" "));
 });
 // a message under the night's games, shown once the save in progress has finished (so "Saving…" doesn't replace it)
 function photoSay(msg){
-  photoWrite.then(function(){ var el = document.getElementById("photo-status"); el.classList.remove("photo-error"); el.textContent = msg; }, function(){});
+  photoWrite.then(function(){ var el = document.getElementById("photo-status"); el.textContent = (el.textContent && el.textContent !== "Saving…" ? el.textContent + " " : "") + msg; }, function(){});
 }
 function showLinePicker(){
   var box = document.getElementById("photo-lines"); box.innerHTML = "";
