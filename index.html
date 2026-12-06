@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:32">
+<meta name="bb-version" content="2026-12-05 19:36">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5902,28 +5902,33 @@ function renderShots(items){
     ? "Measured on nights scored frame by frame or from scoreboard photos. None saved yet."
     : "From " + plural(allGames.length, "game") + " with frame detail" + (allGames.length < gamesTotal ? " (of " + gamesTotal + " on this report; the rest were entered as scores only)." : ".");
   if (!rows.length){
+    note.style.display = "";
     note.textContent = "Strike %, spare % and the other shot stats appear here once a " + (practiceTab ? "session" : "night") + " is scored frame by frame or from scoreboard photos. Nights entered as scores only can't be broken down.";
     return;
   }
   var agg = aggregateStats(allGames);
-  note.textContent = coverage;
-  function tile(label, value, sub){
+  // the Games tile says how many games are counted; the note stays only when some games have no frame detail
+  note.textContent = allGames.length < gamesTotal ? coverage : "";
+  note.style.display = note.textContent ? "" : "none";
+  // laid out like Summary's Season to date card: the three that matter most big and three-wide, the rest small underneath
+  function tile(label, value, sub, big){
     var w = document.createElement("div");
     var l = document.createElement("label"); l.textContent = label;
-    var v = document.createElement("div"); v.className = "stat-sm"; v.textContent = value;
+    var v = document.createElement("div"); v.className = big ? "stat-lg" : "stat-sm"; v.textContent = value;
     var d = document.createElement("div"); d.style.cssText = "font-size:11px;color:#6b6b6b;"; d.textContent = sub;
     w.appendChild(l); w.appendChild(v); w.appendChild(d);
     return w;
   }
-  function tileRow(a, b){
-    var r = document.createElement("div"); r.className = "row"; r.style.marginBottom = "10px";
-    r.appendChild(a); r.appendChild(b); body.appendChild(r);
+  function tileRow(tiles, gap){
+    var r = document.createElement("div"); r.className = "row"; if (gap) r.style.marginTop = "10px";
+    tiles.forEach(function(t){ r.appendChild(t); }); body.appendChild(r);
   }
-  tileRow(tile("Strike %", pctText(agg.strikes, agg.firstBalls), agg.strikes + " of " + agg.firstBalls + " first balls"),
-          tile("Spare %", pctText(agg.spares, agg.spareOpportunities), agg.spares + " of " + agg.spareOpportunities + " chances"));
-  tileRow(tile("Single-pin %", pctText(agg.singlePinMade, agg.singlePinOpportunities), agg.singlePinMade + " of " + agg.singlePinOpportunities + " leaves"),
-          tile("Split %", pctText(agg.splitsLeft, agg.splitOpportunities), agg.splitsLeft + " of " + agg.splitOpportunities + " first balls"));
-  tileRow(tile("Open frames", String(agg.opens), (agg.opens / allGames.length).toFixed(1) + " per game"), document.createElement("div"));
+  tileRow([tile("Strike %", pctText(agg.strikes, agg.firstBalls), agg.strikes + " of " + agg.firstBalls, true),
+           tile("Spare %", pctText(agg.spares, agg.spareOpportunities), agg.spares + " of " + agg.spareOpportunities, true),
+           tile("Single-pin %", pctText(agg.singlePinMade, agg.singlePinOpportunities), agg.singlePinMade + " of " + agg.singlePinOpportunities, true)]);
+  tileRow([tile("Split %", pctText(agg.splitsLeft, agg.splitOpportunities), agg.splitsLeft + " of " + agg.splitOpportunities),
+           tile("Open frames", String(agg.opens), (agg.opens / allGames.length).toFixed(1) + " a game"),
+           tile("Games", String(allGames.length), "with frame detail")], true);
 
   var table = document.createElement("table"); table.className = "detail-table";
   var thead = document.createElement("thead"), hr = document.createElement("tr");
