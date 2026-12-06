@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 13:39">
+<meta name="bb-version" content="2026-12-06 13:50">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -337,6 +337,8 @@ body:not(.on-home) .lg-toggle { background: var(--chrome, rgba(255,255,255,0.14)
 .lg-tabs { margin-top: 2px; }
 .lg-tabs button { font-size: 13px; }
 .lg-records-btn { margin: 10px 0 2px; font-weight: 600; }
+.shots-ex { position: relative; border: 1px dashed #cfc9b8; border-radius: 10px; padding: 18px 10px 10px; margin: 12px 0 4px; opacity: 0.8; } .shots-ex-tag { position: absolute; top: -9px; left: 10px; background: #fff; font-size: 11px; font-weight: 700; color: #6b6b6b; padding: 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.shots-sub { font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 14px 0 0; } .shots-got { margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; color: #1a1a1a; }
 .shots-how { margin: 10px 0 4px; padding-left: 20px; font-size: 14px; line-height: 1.45; color: #1a1a1a; } .shots-how li { margin-bottom: 8px; }
 .hl-intro { font-size: 13px; color: #5b5b5b; margin: 0 2px 10px; }
 .hl-gap { height: 6px; }
@@ -5926,7 +5928,28 @@ function renderShots(items){
     var word = practiceTab ? "session" : "night";
     document.getElementById("shots-title").textContent = "Start tracking your shots";
     note.style.display = "";
-    note.textContent = "Strike %, spare %, single-pin %, splits and what your first ball leaves all come from frame detail. Your " + word + "s so far were saved as game scores only" + (practiceTab ? "" : " (including any filled in from the league sheet)") + ", so there's nothing to break down yet.";
+    note.textContent = "Shot stats come from frame detail. Your " + word + "s so far were saved as game scores only" + (practiceTab ? "" : " (including any filled in from the league sheet)") + ", so there's nothing to break down yet.";
+    // a made-up preview of the summary card, then the full list of what frame detail unlocks
+    var ex = document.createElement("div"); ex.className = "shots-ex";
+    var tag = document.createElement("span"); tag.className = "shots-ex-tag"; tag.textContent = "Example"; ex.appendChild(tag);
+    var exRow = document.createElement("div"); exRow.className = "row";
+    [["Strike %", "42%", "34 of 81"], ["Spare %", "61%", "28 of 46"], ["Single-pin %", "84%", "21 of 25"]].forEach(function(t){
+      var w = document.createElement("div"), l = document.createElement("label"), v = document.createElement("div"), d = document.createElement("div");
+      l.textContent = t[0]; v.className = "stat-lg"; v.textContent = t[1]; d.style.cssText = "font-size:11px;color:#6b6b6b;"; d.textContent = t[2];
+      w.appendChild(l); w.appendChild(v); w.appendChild(d); exRow.appendChild(w);
+    });
+    ex.appendChild(exRow);
+    [["After a 9", 79], ["After an 8", 58], ["After a 7", 52]].forEach(function(r){
+      var hb = document.createElement("div"); hb.className = "hbar"; var lab = document.createElement("span"); lab.className = "lab"; lab.textContent = r[0];
+      var trk = document.createElement("span"); trk.className = "trk"; var f = document.createElement("span"); f.className = "fill"; f.style.width = r[1] + "%"; trk.appendChild(f);
+      var bb = document.createElement("b"); bb.textContent = r[1] + "%"; hb.appendChild(lab); hb.appendChild(trk); hb.appendChild(bb); ex.appendChild(hb);
+    });
+    body.appendChild(ex);
+    var gh = document.createElement("p"); gh.className = "shots-sub"; gh.textContent = "What you'll get"; body.appendChild(gh);
+    var got = document.createElement("ul"); got.className = "shots-got";
+    ["Strike %, spare % and single-pin %", "Split % and open frames a game", "What your first ball leaves, by pin count", "Spare % by what was left (after a 9, an 8, a 7…)", "Strike % frame by frame, 10th included", (practiceTab ? "Session" : "Week") + " by " + (practiceTab ? "session" : "week") + " shot stats", "Shot goals in Your Goals, with progress"].forEach(function(x){ var li = document.createElement("li"); li.textContent = x; got.appendChild(li); });
+    body.appendChild(got);
+    var hh = document.createElement("p"); hh.className = "shots-sub"; hh.textContent = "How to start"; body.appendChild(hh);
     var how = document.createElement("ol"); how.className = "shots-how";
     [["Next time you bowl", "On Home, tap Bowl. Under \u201cHow are you scoring tonight?\u201d pick Scoreboard photo (snap the screen after each game) or Frame-by-frame (tap in each ball as you go)."],
      ["Already bowled?", "Open a night in History and tap \u201cAdd game photos for shot stats\u201d. The app reads the frames from the photos."]
