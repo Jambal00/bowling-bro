@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:51">
+<meta name="bb-version" content="2026-12-05 19:54">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5677,7 +5677,15 @@ function sheetWeekRes(wk){
   if (!res && b.won && pts !== null && b.won.filter(Boolean).length + (b.wonSeries ? 1 : 0) === pts)
     res = b.won.map(function(x){ return x ? "W" : "L"; }).concat([b.wonSeries ? "W" : "L"]);
   var lanesOf = prev && (prev.schedule[String(wk)] || []).filter(function(g){ return g.teams.indexOf(b.team) >= 0; })[0];
-  return { week: wk, b: b, pts: pts, hcIn: hc, res: res, lanes: lanesOf ? lanesOf.lanes : null, oppName: o ? firstLast(o.name) : null, oppTeam: o ? sheetTeamName(W, o.team) : null };
+  return { week: wk, b: b, pts: pts, hcIn: hc, res: res, lanes: lanesOf ? lanesOf.lanes : null, oppName: o ? firstLast(o.name) : null, oppTeam: o ? sheetTeamName(W, o.team) : weekOppTeam(W, b.team) };
+}
+// the team a team bowled that week, from the week's results (early weeks on the sheet have no
+// bowler-against-bowler pairings, so the bowler's own opponent can be missing)
+function weekOppTeam(W, team){
+  var r = (W.results || []).filter(function(x){ return sheetTeamByShort(W, x.a.name) === team || sheetTeamByShort(W, x.b.name) === team; })[0];
+  if (!r) return null;
+  var a = sheetTeamByShort(W, r.a.name), z = sheetTeamByShort(W, r.b.name);
+  return sheetTeamName(W, a === team ? z : a);
 }
 function sheetNight(h){
   if (!inSheetLeague()) return null;
