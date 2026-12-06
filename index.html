@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 12:00">
+<meta name="bb-version" content="2026-12-06 13:39">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -337,6 +337,7 @@ body:not(.on-home) .lg-toggle { background: var(--chrome, rgba(255,255,255,0.14)
 .lg-tabs { margin-top: 2px; }
 .lg-tabs button { font-size: 13px; }
 .lg-records-btn { margin: 10px 0 2px; font-weight: 600; }
+.shots-how { margin: 10px 0 4px; padding-left: 20px; font-size: 14px; line-height: 1.45; color: #1a1a1a; } .shots-how li { margin-bottom: 8px; }
 .hl-intro { font-size: 13px; color: #5b5b5b; margin: 0 2px 10px; }
 .hl-gap { height: 6px; }
 .hl-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid #ece9df; font-size: 14px; color: #1a1a1a; }
@@ -5919,10 +5920,20 @@ function renderShots(items){
   if (!gamesTotal) return;
   var coverage = !rows.length
     ? "Measured on nights scored frame by frame or from scoreboard photos. None saved yet."
-    : "From " + plural(allGames.length, "game") + " with frame detail" + (allGames.length < gamesTotal ? " (of " + gamesTotal + " on this report; the rest were entered as scores only)." : ".");
+    : "From " + plural(allGames.length, "game") + " with frame detail" + (allGames.length < gamesTotal ? " (of " + gamesTotal + "; the rest were saved as scores only)." + (practiceTab ? "" : " To count those too, open them in History and tap \u201cAdd game photos for shot stats\u201d.") : ".");
   if (!rows.length){
+    // no frame detail yet: say what's missing and how to start getting it
+    var word = practiceTab ? "session" : "night";
+    document.getElementById("shots-title").textContent = "Start tracking your shots";
     note.style.display = "";
-    note.textContent = "Strike %, spare % and the other shot stats appear here once a " + (practiceTab ? "session" : "night") + " is scored frame by frame or from scoreboard photos. Nights entered as scores only can't be broken down.";
+    note.textContent = "Strike %, spare %, single-pin %, splits and what your first ball leaves all come from frame detail. Your " + word + "s so far were saved as game scores only" + (practiceTab ? "" : " (including any filled in from the league sheet)") + ", so there's nothing to break down yet.";
+    var how = document.createElement("ol"); how.className = "shots-how";
+    [["Next time you bowl", "On Home, tap Bowl. Under \u201cHow are you scoring tonight?\u201d pick Scoreboard photo (snap the screen after each game) or Frame-by-frame (tap in each ball as you go)."],
+     ["Already bowled?", "Open a night in History and tap \u201cAdd game photos for shot stats\u201d. The app reads the frames from the photos."]
+    ].slice(0, practiceTab ? 1 : 2).forEach(function(x){ var li = document.createElement("li"); var b2 = document.createElement("b"); b2.textContent = x[0] + (/[?.]$/.test(x[0]) ? " " : ". "); li.appendChild(b2); li.appendChild(document.createTextNode(x[1])); how.appendChild(li); });
+    body.appendChild(how);
+    var p2 = document.createElement("p"); p2.className = "card-note"; p2.textContent = "Your shot stats fill in here from the first " + word + " with frame detail.";
+    body.appendChild(p2);
     return;
   }
   var agg = aggregateStats(allGames);
