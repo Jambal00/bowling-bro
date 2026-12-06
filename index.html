@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 20:38">
+<meta name="bb-version" content="2026-12-05 20:39">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5744,7 +5744,7 @@ function renderStatsExtras(items){
   var games = [].concat.apply([], nights);
   if (games.length >= 3){
     // by game: game 1, 2, 3 for league; first game vs the rest for practice (sessions vary in length)
-    var bg = el("bygame-card"); if (!league) bg.classList.remove("hidden");   // league: the game-scores chart already shows games 1, 2, 3
+    var bg = el("bygame-card");   // never shown: league has games 1, 2, 3 on the scores chart; practice first-vs-later was dropped (Dec 5)
     var rows = league
       ? [0, 1, 2].map(function(i){ var v = nights.map(function(n){ return n[i]; }).filter(isNum); return { lab: "Game " + (i + 1), v: v.length ? sum(v) / v.length : null }; })
       : [{ lab: "First game", v: sum(nights.map(function(n){ return n[0]; })) / nights.length },
