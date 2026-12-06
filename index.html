@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 22:09">
+<meta name="bb-version" content="2026-12-06 07:12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -286,7 +286,7 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .hbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: #1a1a1a; }
 .hbar .lab { width: 92px; } .hbar .trk { display: block; flex: 1; background: #f0eee6; border-radius: 6px; height: 20px; } .hbar .fill { display: block; height: 20px; border-radius: 6px; background: var(--bar, #2f6fed); }
 .card-sub { font-size: 13px; color: #5b5b5b; margin: -4px 0 8px; line-height: 1.4; }
-.hbar .fill.low { background: var(--bar2, #e8833a); } .hbar b { width: 50px; text-align: right; } .hbar .n { width: 44px; text-align: right; font-size: 11px; color: #5b5b5b; }
+.hbar .fill.low { background: var(--bar2, #e8833a); } .hbar.sp-row { margin-top: 4px; } .hbar.sp-row .lab { width: 68px; color: #5b5b5b; font-variant-numeric: tabular-nums; } .hbar.sp-row .trk, .hbar.sp-row .fill { height: 14px; border-radius: 4px; } .hbar.sp-row b { width: 20px; } .hbar b { width: 50px; text-align: right; } .hbar .n { width: 44px; text-align: right; font-size: 11px; color: #5b5b5b; }
 .vbars { display: flex; gap: 4px; align-items: flex-end; margin-top: 10px; }
 .vbars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 150px; font-size: 10px; color: #5b5b5b; }
 .vbars .sp-lab { white-space: pre-line; text-align: left; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -5767,13 +5767,18 @@ function renderStatsExtras(items){
     // score spread in 25-pin steps
     var sp = el("spread-card"); sp.classList.remove("hidden");
     add(sp, "h2", "", "Your score spread");
-    // each label shows its range on two lines: "100–" over "124"
-    var bins = [{ l: "Under\n100", lo: 0, hi: 100 }];
-    for (var b0 = 100; b0 < 275; b0 += 25) bins.push({ l: b0 + "–\n" + (b0 + 24), lo: b0, hi: b0 + 25 });
-    bins.push({ l: "275–\n300", lo: 275, hi: 301 });
+    // one row per 25-pin range, highest on top; empty ranges stay so you can see the room left to climb
+    var bins = [{ l: "Under 100", lo: 0, hi: 100 }];
+    for (var b0 = 100; b0 < 275; b0 += 25) bins.push({ l: b0 + "–" + (b0 + 24), lo: b0, hi: b0 + 25 });
+    bins.push({ l: "275–300", lo: 275, hi: 301 });
     bins.forEach(function(x){ x.n = games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
-    var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1, vb = add(sp, "div", "vbars");
-    bins.forEach(function(x){ var col = add(vb, "div"); add(col, "span", "", x.n || ""); var bar = add(col, "i", x.lo >= 200 ? "hi" : ""); bar.style.height = Math.round(120 * x.n / mx) + "px"; add(col, "span", "sp-lab", x.l); });
+    var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1;
+    bins.slice().reverse().forEach(function(x){
+      var r = add(sp, "div", "hbar sp-row"); add(r, "span", "lab", x.l);
+      var f = add(add(r, "span", "trk"), "span", "fill" + (x.lo >= 200 ? " low" : ""));
+      f.style.width = x.n ? Math.round(100 * x.n / mx) + "%" : "0";
+      add(r, "b", "", x.n || "");
+    });
     add(sp, "p", "card-note", "Low " + Math.min.apply(null, games) + " · High " + Math.max.apply(null, games));   // the bar labels carry the ranges
   }
 
