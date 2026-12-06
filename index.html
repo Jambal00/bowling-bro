@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:38">
+<meta name="bb-version" content="2026-12-05 18:42">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -274,6 +274,24 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .lg-games { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 .lg-chip { font-size: 12px; padding: 4px 8px; border-radius: 8px; background: #f2f1ea; border: 1px solid #e2e0d5; font-variant-numeric: tabular-nums; }
 .lg-chip.win { background: #e6f4ea; border-color: #b9dcc4; color: #1d5e33; font-weight: 600; }
+.detail-table td.hc { color: #8a877c; }
+.res-dots { display: block; font-size: 11px; letter-spacing: 1px; line-height: 1; margin-top: 2px; white-space: nowrap; }
+.res-dots .w { color: #2d6a2b; } .res-dots .l { color: #b3261e; } .res-dots .t { color: #d99a00; }
+.rank-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.rank-strip > div { background: #f7f6f1; border-radius: 10px; padding: 10px 8px; }
+.rank-strip .k { font-size: 11px; font-weight: 700; color: #5b5b5b; text-transform: uppercase; letter-spacing: .3px; }
+.rank-strip .v { font-size: 24px; font-weight: 800; margin-top: 2px; color: #1a1a1a; } .rank-strip .v small { font-size: 13px; color: #5b5b5b; font-weight: 600; }
+.rank-strip .s { font-size: 12px; color: #5b5b5b; margin-top: 2px; }
+.rank-lines { font-size: 14px; line-height: 1.5; margin: 10px 0 0; color: #1a1a1a; }
+.hbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: #1a1a1a; }
+.hbar .lab { width: 92px; } .hbar .trk { display: block; flex: 1; background: #f0eee6; border-radius: 6px; height: 20px; } .hbar .fill { display: block; height: 20px; border-radius: 6px; background: #2f6fed; }
+.card-sub { font-size: 13px; color: #5b5b5b; margin: -4px 0 8px; line-height: 1.4; }
+.hbar .fill.low { background: #e8833a; } .hbar b { width: 50px; text-align: right; } .hbar .n { width: 44px; text-align: right; font-size: 11px; color: #5b5b5b; }
+.vbars { display: flex; gap: 4px; align-items: flex-end; margin-top: 10px; }
+.vbars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 150px; font-size: 10px; color: #5b5b5b; }
+.vbars i { display: block; width: 100%; background: #2f6fed; border-radius: 4px 4px 0 0; } .vbars i.hi { background: #e8833a; }
+.card-note { font-size: 13px; color: #5b5b5b; line-height: 1.45; margin: 10px 0 0; }
+.work-on { background: #eef3ff; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-top: 12px; color: #1a1a1a; }
 .lg-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .lg-table th { font-size: 11px; color: #77756c; font-weight: 600; text-align: right; padding: 4px 4px 6px; border-bottom: 1px solid #e6e3d8; }
 .lg-table td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; }
@@ -1128,6 +1146,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     </div>
     <div class="card hidden" id="report-empty"><p style="font-size:13px;color:#6b6b6b;margin:0;"></p></div>
     <div data-report-panel="summary">
+    <div class="card hidden" id="rank-card"></div>
     <div class="card hidden" id="season-card">
       <h2 id="season-title">Season to date</h2>
       <div class="row">
@@ -1141,6 +1160,8 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <div><label id="season-nights-label">Weeks</label><div id="season-nights" class="stat-sm"></div></div>
       </div>
     </div>
+    <div class="card hidden" id="bygame-card"></div>
+    <div class="card hidden" id="spread-card"></div>
     <div class="card hidden" id="chart-card">
       <h2 id="chart-title">Trend</h2>
       <div class="preset-row" id="chart-tabs"></div>
@@ -1156,6 +1177,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <p id="shots-note" style="font-size:12px;color:#6b6b6b;margin:0 0 10px;line-height:1.4;"></p>
       <div id="shots-body"></div>
     </div>
+    <div class="card hidden" id="shots-count-card"></div>
     </div>
     <div data-report-panel="history">
     <div class="card">
@@ -1163,6 +1185,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <p id="history-status" style="font-size:11px;color:#999;margin:-4px 0 8px;"></p>
       <div id="history-list"></div>
     </div>
+    <div class="card hidden" id="patterns-card"></div>
     <button class="primary full hidden" id="export-csv-btn" style="margin-bottom:8px;">Export all series as CSV</button>
     <p id="csv-status" style="font-size:12px;color:#6b6b6b;text-align:center;margin:0 0 8px;"></p>
     </div>
@@ -3727,6 +3750,7 @@ function renderHistory(){
   renderDetailTable(el, items);
   renderSeason(items);
   renderShots(items);
+  renderStatsExtras(items);
   renderChart(items);
   applyReportTab(items.some(function(it){ return seriesScores(it.h).filter(isNum).length > 0; }));
   var hasDetail = everything.some(function(it){ return hasFrameDetail(it.h); });
@@ -5520,6 +5544,206 @@ function goalRow(goal, s){
   row.appendChild(top); row.appendChild(bar); row.appendChild(detail);
   return row;
 }
+// ---------- Your Stats extras from the league sheet and saved frames (stats refactor, phase 2) ----------
+function sheetStatsOn(){
+  if (!inSheetLeague() || historyTab === "practice") return false;
+  var id = sheetAppLeague();
+  return !multiLeague() || (id && statsSingle() === id);
+}
+// one league night from the sheet for this bowler: points, handicap going in, and W/L/T per game and series
+function sheetWeekRes(wk){
+  var weeks = sheetWeeks(), W = weeks.filter(function(x){ return x.week === wk; })[0];
+  if (!W) return null;
+  var prev = weeks.filter(function(x){ return x.week === wk - 1; })[0] || null;
+  var b = sheetBowler(W, sheetLg.me); if (!b || !b.scores) return null;
+  var hc = prev && sheetBowler(prev, b.id) ? sheetBowler(prev, b.id).hdcp : null;
+  var o = b.opp ? sheetBowler(W, b.opp) : null, ohc = o && prev && sheetBowler(prev, o.id) ? sheetBowler(prev, o.id).hdcp : null;
+  var pts = typeof b.pts === "number" ? b.pts : null, res = null;
+  if (o && o.scores && hc !== null && ohc !== null && pts !== null){
+    var r = b.scores.map(function(sc, i){ var a = sc + hc, z = o.scores[i] + ohc; return a > z ? "W" : (a < z ? "L" : "T"); });
+    var sa = sum(b.scores) + 3 * hc, sz = sum(o.scores) + 3 * ohc; r.push(sa > sz ? "W" : (sa < sz ? "L" : "T"));
+    if (sum(r.map(function(x){ return x === "W" ? 1 : (x === "T" ? 0.5 : 0); })) === pts) res = r;
+  }
+  if (!res && b.won && pts !== null && b.won.filter(Boolean).length + (b.wonSeries ? 1 : 0) === pts)
+    res = b.won.map(function(x){ return x ? "W" : "L"; }).concat([b.wonSeries ? "W" : "L"]);
+  return { week: wk, b: b, pts: pts, hcIn: hc, res: res };
+}
+function sheetNight(h){
+  if (!inSheetLeague()) return null;
+  var wk = h.sheetWeek || (h._sheet && h._sheet.week);
+  return wk ? sheetWeekRes(wk) : null;
+}
+function resDots(res){
+  var d = document.createElement("span"); d.className = "res-dots";
+  d.setAttribute("aria-label", "Game 1, 2, 3 and series: " + res.map(function(x){ return x === "W" ? "won" : (x === "L" ? "lost" : "tied"); }).join(", "));
+  res.forEach(function(x){ var s = document.createElement("span"); s.className = x.toLowerCase(); s.textContent = "●"; d.appendChild(s); });
+  return d;
+}
+function rankOf(list, me, val){
+  var v = val(me); return 1 + list.filter(function(x){ return val(x) > v; }).length;
+}
+function renderStatsExtras(items){
+  function el(id){ return document.getElementById(id); }
+  function add(parent, tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.appendChild(n); return n; }
+  var league = historyTab !== "practice", on = sheetStatsOn();
+  ["rank-card", "bygame-card", "spread-card", "shots-count-card", "patterns-card"].forEach(function(id){ el(id).innerHTML = ""; el(id).classList.add("hidden"); });
+
+  // where you rank (league sheet only)
+  if (on){
+    var L = sheetLatest(), me = sheetBowler(L, sheetLg.me);
+    if (me && me.games){
+      var c = el("rank-card"); c.classList.remove("hidden");
+      add(c, "h2", "", "Where you rank");
+      add(c, "p", "card-sub", "Among every bowler in the league, after Week " + L.week);
+      var avg = function(x){ return x.pins / x.games; };
+      var field = L.bowlers.filter(function(x){ return x.games >= 9; }), all = L.bowlers.filter(function(x){ return x.games > 0; });
+      var strip = add(c, "div", "rank-strip");
+      function tile(k, v, of, s){ var t = add(strip, "div"); add(t, "div", "k", k); var vv = add(t, "div", "v", v); if (of) add(vv, "small", "", " " + of); var ss = add(t, "div", "s", s || ""); return ss; }
+      var inField = me.games >= 9, ar = inField ? rankOf(field, me, avg) : null;
+      tile("Average", inField ? "#" + ar : "—", inField ? "of " + field.length : "", inField ? avg(me).toFixed(1) : "9 games to rank");
+      var pr = rankOf(all, me, function(x){ return x.mp || 0; }), tied = all.filter(function(x){ return x.id !== me.id && (x.mp || 0) === (me.mp || 0); });
+      tile("Points", "#" + pr, "of " + all.length, fmtPts(me.mp || 0) + " pts" + (tied.length ? " · tied" : ""));
+      var last = sheetWeekRes(L.week);
+      var ls = tile("Last night", last && last.pts !== null ? fmtPts(last.pts) : "—", last && last.pts !== null ? "of 4" : "");
+      if (last && last.res) ls.appendChild(resDots(last.res));
+      var lines = add(c, "div", "rank-lines");
+      if (inField && ar > 1){
+        var above = field.filter(function(x){ return avg(x) > avg(me); }).sort(function(a, z){ return avg(a) - avg(z); })[0];
+        add(lines, "div", "", (avg(above) - avg(me)).toFixed(1) + " pins behind " + firstLast(above.name) + " for #" + (ar - 1) + " by average.");
+      } else if (inField) add(lines, "div", "", "Highest average in the league.");
+      if (pr > 1){
+        var up = all.filter(function(x){ return (x.mp || 0) > (me.mp || 0); }).sort(function(a, z){ return (a.mp || 0) - (z.mp || 0); })[0];
+        add(lines, "div", "", fmtPts((up.mp || 0) - (me.mp || 0)) + " points behind " + firstLast(up.name) + " in points.");
+      } else add(lines, "div", "", "Most points in the league.");
+      var go = add(c, "button", "full", "See the full league grid ›"); go.type = "button"; go.style.marginTop = "12px";
+      go.addEventListener("click", function(){
+        openLeaguePage(); lgTab = "standings"; stTab = "individual"; renderLeaguePage();
+        setTimeout(function(){ var r = document.querySelector("#league-body tr.me"); if (r) r.scrollIntoView({ block: "center" }); }, 60);
+      });
+    }
+  }
+
+  // every saved game for the chosen league or practice
+  var nights = items.map(function(it){ return seriesScores(it.h).filter(isNum); }).filter(function(x){ return x.length; });
+  var games = [].concat.apply([], nights);
+  if (games.length >= 3){
+    // by game: game 1, 2, 3 for league; first game vs the rest for practice (sessions vary in length)
+    var bg = el("bygame-card"); bg.classList.remove("hidden");
+    var rows = league
+      ? [0, 1, 2].map(function(i){ var v = nights.map(function(n){ return n[i]; }).filter(isNum); return { lab: "Game " + (i + 1), v: v.length ? sum(v) / v.length : null }; })
+      : [{ lab: "First game", v: sum(nights.map(function(n){ return n[0]; })) / nights.length },
+         (function(){ var r = [].concat.apply([], nights.map(function(n){ return n.slice(1); })); return { lab: "Later games", v: r.length ? sum(r) / r.length : null }; })()];
+    rows = rows.filter(function(r){ return r.v !== null; });
+    add(bg, "h2", "", league ? "Game 1 · 2 · 3" : "First game vs later games");
+    var lo = Math.min.apply(null, rows.map(function(r){ return r.v; })), hi = Math.max.apply(null, rows.map(function(r){ return r.v; })), top = Math.max(220, Math.ceil(hi / 10) * 10 + 10);
+    rows.forEach(function(r){
+      var b = add(bg, "div", "hbar"); add(b, "span", "lab", r.lab);
+      var f = add(add(b, "span", "trk"), "span", "fill" + (rows.length > 1 && r.v === lo ? " low" : "")); f.style.width = Math.max(4, Math.round(100 * (r.v - 100) / (top - 100))) + "%";
+      add(b, "b", "", r.v.toFixed(1));
+    });
+    if (rows.length > 1 && hi - lo >= 3){
+      var w = rows.filter(function(r){ return r.v === lo; })[0];
+      add(bg, "p", "card-note", w.lab + " is your weakest, " + (hi - lo).toFixed(1) + " pins under your best. Bars start at 100.");
+    } else add(bg, "p", "card-note", "Bars start at 100.");
+
+    // score spread in 25-pin steps
+    var sp = el("spread-card"); sp.classList.remove("hidden");
+    add(sp, "h2", "", "Your score spread");
+    var bins = [{ l: "<100", lo: 0, hi: 100 }];
+    for (var b0 = 100; b0 < 275; b0 += 25) bins.push({ l: String(b0), lo: b0, hi: b0 + 25 });
+    bins.push({ l: "275+", lo: 275, hi: 301 });
+    bins.forEach(function(x){ x.n = games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
+    var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1, vb = add(sp, "div", "vbars");
+    bins.forEach(function(x){ var col = add(vb, "div"); add(col, "span", "", x.n || ""); var bar = add(col, "i", x.lo >= 200 ? "hi" : ""); bar.style.height = Math.round(120 * x.n / mx) + "px"; add(col, "span", "", x.l); });
+    var best = bins.slice().sort(function(a, z){ return z.n - a.n; })[0], o200 = games.filter(function(g){ return g >= 200; }).length;
+    add(sp, "p", "card-note", "25-pin steps. " + best.n + " of your " + games.length + " games land between " + best.lo + " and " + (best.hi - 1) + "; " + plural(o200, "game") + " of 200+ (orange). Low " + Math.min.apply(null, games) + ", high " + Math.max.apply(null, games) + ".");
+  }
+
+  // shot stats by pin count, from nights scored frame by frame or from photos
+  var fb = {}, conv = {}, byFrame = [], fbN = 0, spl = [0, 0], fgames = 0;
+  items.forEach(function(it){ (it.h.games || []).forEach(function(g){
+    if (!g || !g.frames || g.frames.length < 10) return; fgames++;
+    g.frames.forEach(function(f, fi){
+      var kn = (f.balls || []).map(function(x){ return x && isNum(x.knocked) ? x.knocked : null; });
+      if (!kn.length || kn[0] === null) return;
+      var tries = fi < 9 ? [kn.slice(0, 2)] : (kn[0] === 10 ? [[10]].concat(kn[1] === 10 ? [[10]] : (kn.length > 2 && kn[1] !== null ? [[kn[1], kn[2]]] : [])) : [kn.slice(0, 2)]);
+      tries.forEach(function(t, ti){
+        var c0 = t[0]; fb[c0] = (fb[c0] || 0) + 1; fbN++;
+        if (ti === 0){ byFrame[fi] = byFrame[fi] || [0, 0]; byFrame[fi][1]++; if (c0 === 10) byFrame[fi][0]++; }
+        if (c0 < 10 && isNum(t[1])){
+          var k = c0 >= 7 ? c0 : 6; conv[k] = conv[k] || [0, 0]; conv[k][1]++; if (c0 + t[1] === 10) conv[k][0]++;
+          if (ti === 0 && (f.splitBalls || []).indexOf(0) >= 0){ spl[1]++; if (c0 + t[1] === 10) spl[0]++; }
+        }
+      });
+    });
+  }); });
+  if (fgames){
+    var sc = el("shots-count-card"); sc.classList.remove("hidden");
+    function pct(a, b){ return b ? Math.round(100 * a / b) + "%" : "—"; }
+    add(sc, "h2", "", "By pin count");
+    add(sc, "p", "card-sub", "From " + plural(fgames, "game") + " scored by photo or frame. The app knows how many pins fell, not which ones.");
+    add(sc, "div", "rec-sub", "What your first ball leaves");
+    [["Strike", function(c){ return c === 10; }], ["9", function(c){ return c === 9; }], ["8", function(c){ return c === 8; }], ["7", function(c){ return c === 7; }], ["6 or less", function(c){ return c <= 6; }]].forEach(function(r){
+      var n = Object.keys(fb).filter(function(k){ return r[1](Number(k)); }).reduce(function(a, k){ return a + fb[k]; }, 0);
+      var b = add(sc, "div", "hbar"); add(b, "span", "lab", r[0]);
+      var f = add(add(b, "span", "trk"), "span", "fill"); f.style.width = Math.round(100 * n / fbN) + "%";
+      add(b, "b", "", pct(n, fbN)); add(b, "span", "n", n);
+    });
+    add(sc, "div", "rec-sub", "Spares by what was left");
+    var t = add(sc, "table", "lg-table"), tb = add(t, "tbody");
+    [[9, "After a 9 (one pin)"], [8, "After an 8"], [7, "After a 7"], [6, "After 6 or less"]].forEach(function(r){
+      var x = conv[r[0]]; if (!x) return; var tr = add(tb, "tr");
+      add(tr, "td", "", r[1]); add(tr, "td", "", x[0] + " of " + x[1]); add(tr, "td", x[1] >= 5 && x[0] / x[1] >= 0.7 ? "good" : (x[1] >= 5 && x[0] / x[1] < 0.4 ? "bad" : ""), pct(x[0], x[1]));
+    });
+    if (spl[1]){ var tr2 = add(tb, "tr"); add(tr2, "td", "", "Splits"); add(tr2, "td", "", spl[0] + " of " + spl[1]); add(tr2, "td", "", pct(spl[0], spl[1])); }
+    add(sc, "div", "rec-sub", "Strike % by frame");
+    var vb2 = add(sc, "div", "vbars"), lowF = null;
+    byFrame.forEach(function(x, i){ var p = x[1] ? x[0] / x[1] : 0; if (lowF === null || p < byFrame[lowF][0] / byFrame[lowF][1]) lowF = i; });
+    byFrame.forEach(function(x, i){ var p = x[1] ? x[0] / x[1] : 0, col = add(vb2, "div"); col.style.height = "120px"; add(col, "span", "", Math.round(100 * p)); var bar = add(col, "i", i === lowF ? "hi" : ""); bar.style.height = Math.round(90 * p) + "px"; add(col, "span", "", i + 1); });
+    // what to work on: the leave (8 or 7) with the most spares missed versus your single-pin rate
+    var ref = conv[9] && conv[9][1] ? conv[9][0] / conv[9][1] : 0.8, pick = null;
+    [8, 7].forEach(function(k){ var x = conv[k]; if (!x || x[1] < 8) return; var gain = x[1] * ref - x[0]; if (gain > 0 && (!pick || gain > pick.gain)) pick = { k: k, x: x, gain: gain }; });
+    if (pick){
+      var w2 = add(sc, "div", "work-on");
+      w2.textContent = "What to work on: your " + pick.k + "-count spares. You're making " + pct(pick.x[0], pick.x[1]) + ", and they come up " + (pick.x[1] / fgames).toFixed(1) + " times a game. Making them at your single-pin rate (" + Math.round(100 * ref) + "%) would be worth about " + Math.max(1, Math.round(pick.gain * 10 / fgames)) + " pins a game.";
+    }
+  }
+
+  // patterns (league sheet only): average by lane pair, and your points by opposing team
+  if (on){
+    var weeks = sheetWeeks(), myT = sheetMyTeam(), lanes = {}, vs = {};
+    weeks.forEach(function(w, wi){
+      var b = sheetBowler(w, sheetLg.me); if (!b || !b.scores) return;
+      var prev = wi ? weeks[wi - 1] : null, mu = prev && (prev.schedule[String(w.week)] || []).filter(function(g){ return g.teams.indexOf(myT) >= 0; })[0];
+      if (mu){ var x = lanes[mu.lanes] = lanes[mu.lanes] || { pins: 0, games: 0, nights: 0 }; x.pins += sum(b.scores); x.games += b.scores.length; x.nights++; }
+    });
+    teamWeeks(myT).forEach(function(m){
+      var w = weeks.filter(function(x){ return x.week === m.week; })[0], b = w && sheetBowler(w, sheetLg.me);
+      if (!b || !b.scores || typeof b.pts !== "number") return;
+      var x = vs[m.opp] = vs[m.opp] || { pts: 0, of: 0, nights: 0 }; x.pts += b.pts; x.of += 4; x.nights++;
+    });
+    var lk = Object.keys(lanes), vk = Object.keys(vs);
+    if (lk.length || vk.length){
+      var pc = el("patterns-card"); pc.classList.remove("hidden");
+      add(pc, "h2", "", "Patterns");
+      if (lk.length){
+        add(pc, "div", "rec-sub", "Your average by lane pair");
+        var lv = lk.map(function(k){ return { k: k, a: lanes[k].pins / lanes[k].games, n: lanes[k].nights }; }).sort(function(a, z){ return z.a - a.a; });
+        var lmin = Math.min.apply(null, lv.map(function(x){ return x.a; })) - 20, lmax = Math.max.apply(null, lv.map(function(x){ return x.a; }));
+        lv.forEach(function(x){ var b = add(pc, "div", "hbar"); add(b, "span", "lab", "Lanes " + x.k); var f = add(add(b, "span", "trk"), "span", "fill"); f.style.width = Math.max(6, Math.round(100 * (x.a - lmin) / (lmax - lmin || 1))) + "%"; add(b, "b", "", x.a.toFixed(1)); add(b, "span", "n", plural(x.n, "night")); });
+        if (lv.some(function(x){ return x.n < 4; })) add(pc, "p", "card-note", "An early read: only a few nights on each pair so far.");
+      }
+      if (vk.length){
+        add(pc, "div", "rec-sub", "Your points by opposing team");
+        var t3 = add(pc, "table", "lg-table"), tb3 = add(t3, "tbody"), W2 = sheetLatest();
+        vk.map(function(k){ return { t: Number(k), x: vs[k] }; }).sort(function(a, z){ return z.x.pts / z.x.of - a.x.pts / a.x.of; }).forEach(function(r){
+          var tr = add(tb3, "tr"); add(tr, "td", "", sheetTeamName(W2, r.t)); add(tr, "td", "", plural(r.x.nights, "night"));
+          add(tr, "td", r.x.pts / r.x.of >= 0.6 ? "good" : (r.x.pts / r.x.of < 0.4 ? "bad" : ""), fmtPts(r.x.pts) + " of " + r.x.of);
+        });
+      }
+    }
+  }
+}
 function renderSeason(items){
   var s = seasonStats(items);
   var has = s.games.length > 0;
@@ -7042,6 +7266,7 @@ function renderDetailTable(el, items){
   // rank is one league's standing, so it shows only for a single league; a combination gets a League column instead
   // Rank was retired 2026-10-20 (league ranks live on Your League); ranks already saved stay on the nights
   var showRank = false, showLg = league && !statsSingle();
+  var showSheetCols = league && sheetStatsOn();   // handicap series and points come from the league sheet
   function vsGoal(v, good, bad){ return (good !== null && v >= good) ? "good" : ((bad !== null && v < bad) ? "bad" : ""); }
   var maxGames = 0;
   var data = sortChrono(items).map(function(it, idx){
@@ -7103,7 +7328,14 @@ function renderDetailTable(el, items){
       tr.appendChild(isNum(d.sc[i]) ? cell("td", d.sc[i], gameCls(d.sc[i])) : cell("td", ""));
     }
     tr.appendChild(cell("td", total, vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length)));
+    var sn = showSheetCols ? sheetNight(h) : null;
+    if (showSheetCols) tr.appendChild(cell("td", sn && sn.hcIn !== null ? total + 3 * sn.hcIn : "", "hc"));
     tr.appendChild(cell("td", avg.toFixed(1), vsGoal(avg, G.average, G.floor)));
+    if (showSheetCols){
+      var pc = cell("td", sn && sn.pts !== null ? fmtPts(sn.pts) : "", "pts");
+      if (sn && sn.res) pc.appendChild(resDots(sn.res));
+      tr.appendChild(pc);
+    }
     if (d.sc.length > 1){
       var spread = Math.max.apply(null, d.sc) - Math.min.apply(null, d.sc);
       spreadSum += spread; spreadN++;
@@ -7130,8 +7362,10 @@ function renderDetailTable(el, items){
   if (showLg) avgRow.appendChild(cell("td", ""));
   for (var i = 0; i < maxGames; i++) avgRow.appendChild(cell("td", colN[i] ? (colSum[i] / colN[i]).toFixed(1) : ""));
   avgRow.appendChild(cell("td", pins, "strong"));
+  if (showSheetCols) avgRow.appendChild(cell("td", ""));
   var overall = pins / games;
   avgRow.appendChild(cell("td", overall.toFixed(1), "strong" + (G.average !== null && overall >= G.average ? " good" : "")));
+  if (showSheetCols) avgRow.appendChild(cell("td", sheetLg ? fmtPts((sheetBowler(sheetLatest(), sheetLg.me) || {}).mp || 0) : "", "strong"));
   avgRow.appendChild(cell("td", spreadN ? (spreadSum / spreadN).toFixed(1) : "", spreadN && goalSpread() !== null ? spreadClass(spreadSum / spreadN) : ""));
   avgRow.appendChild(cell("td", ""));
   // rank is the league's standing by season average, so the season row shows the latest one entered
@@ -7143,7 +7377,7 @@ function renderDetailTable(el, items){
   headRow.appendChild(cell("th", league ? (showLg ? "Night" : "League") : "Practice"));
   if (showLg) headRow.appendChild(cell("th", "League"));
   for (var j = 0; j < maxGames; j++) headRow.appendChild(cell("th", "Game " + (j + 1)));
-  [league ? "Series" : "Total", "Average", "+/- HL", "Running avg"].forEach(function(t){ headRow.appendChild(cell("th", t)); });
+  (showSheetCols ? ["Series", "Hdcp", "Average", "Pts"] : [league ? "Series" : "Total", "Average"]).concat(["+/- HL", "Running avg"]).forEach(function(t){ headRow.appendChild(cell("th", t)); });
   if (showRank) headRow.appendChild(cell("th", "Rank"));
   var noteTh = cell("th", "Notes"); noteTh.style.textAlign = "left"; headRow.appendChild(noteTh);
   thead.appendChild(avgRow); thead.appendChild(headRow);
