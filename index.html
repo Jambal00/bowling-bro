@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 14:33">
+<meta name="bb-version" content="2026-12-06 14:41">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4487,7 +4487,7 @@ function renderIndividualStandings(c, myT){
     var key = indSort.key, dir = indSort.dir, left = sc.scrollLeft;
     rows.sort(function(a, z){
       var va = a[key], vz = z[key];
-      if (key === "name") return dir * (va < vz ? 1 : va > vz ? -1 : 0);
+      if (key === "name") return dir * (va < vz ? -1 : va > vz ? 1 : 0);
       return dir * (((va === null ? -1 : va) - (vz === null ? -1 : vz))) || (z.avg - a.avg);
     });
     sc.innerHTML = "";
@@ -4600,19 +4600,20 @@ function renderTeamRecords(el, embedded){
   });
   var rows = Object.keys(by).map(function(k){ return by[k]; });
   var cols = [["sg", "G"], ["ss", "S"], ["hg", "G"], ["hs", "S"], ["lo", "G"]];
-  var bt = add(c2, "table", "hl-table"), sortKey = "sg";
+  var bt = add(c2, "table", "hl-table"), sortKey = "sg", sortDir = -1;   // -1 high to low; tapping the same header again flips it
   var h1 = bt.createTHead().insertRow();
   [["", 1], ["Scratch high", 2], ["Hdcp high", 2], ["Low", 1]].forEach(function(x){ var th = document.createElement("th"); th.textContent = x[0]; th.colSpan = x[1]; th.className = "hl-grp"; h1.appendChild(th); });
   var h2 = bt.tHead.insertRow(), tb = document.createElement("tbody"); bt.appendChild(tb);
-  var nameTh = document.createElement("th"); nameTh.textContent = "Bowler"; nameTh.dataset.k = "name"; h2.appendChild(nameTh);
-  cols.forEach(function(c){ var th = document.createElement("th"); th.textContent = c[1]; th.dataset.k = c[0]; h2.appendChild(th); });
+  var nameTh = document.createElement("th"); nameTh.textContent = "Bowler"; nameTh.dataset.k = "name"; nameTh.dataset.lab = "Bowler"; h2.appendChild(nameTh);
+  cols.forEach(function(c){ var th = document.createElement("th"); th.textContent = c[1]; th.dataset.k = c[0]; th.dataset.lab = c[1]; h2.appendChild(th); });
   function drawBowlers(){
     rows.sort(function(a, z){
-      if (sortKey === "name") return a.name < z.name ? -1 : 1;
-      if (sortKey === "lo") return (a.lo === null) - (z.lo === null) || a.lo - z.lo;
-      return (z[sortKey] || 0) - (a[sortKey] || 0);
+      if (sortKey === "name") return sortDir * (a.name < z.name ? -1 : a.name > z.name ? 1 : 0);
+      var va = a[sortKey], vz = z[sortKey];
+      if (va === null || vz === null) return (va === null) - (vz === null);   // no score always last
+      return sortDir * (va - vz);
     });
-    [].forEach.call(h2.cells, function(th){ th.classList.toggle("on", th.dataset.k === sortKey); });
+    [].forEach.call(h2.cells, function(th){ var on = th.dataset.k === sortKey; th.classList.toggle("on", on); th.textContent = th.dataset.lab + (on ? (sortDir < 0 ? " \u25BE" : " \u25B4") : ""); });
     tb.innerHTML = "";
     rows.forEach(function(b){
       var r = tb.insertRow(); if (b.id === sheetLg.me) r.className = "mine";
@@ -4620,7 +4621,7 @@ function renderTeamRecords(el, embedded){
       cols.forEach(function(c){ var td = r.insertCell(); td.textContent = b[c[0]] === null ? "–" : b[c[0]]; td.className = c[0] === "lo" ? "hl-lo" : (c[0] === "hg" || c[0] === "hs" ? "hl-hc" : "hl-sc"); });
     });
   }
-  [].forEach.call(h2.cells, function(th){ th.addEventListener("click", function(){ sortKey = th.dataset.k; drawBowlers(); }); });
+  [].forEach.call(h2.cells, function(th){ th.addEventListener("click", function(){ if (sortKey === th.dataset.k) sortDir = -sortDir; else { sortKey = th.dataset.k; sortDir = (sortKey === "name" || sortKey === "lo") ? 1 : -1; } drawBowlers(); }); });
   drawBowlers();
   add(c2, "div", "hl-gap");
   // Bowler highs and lows the table doesn't cover: counts per bowler (one line each, count on the right),
