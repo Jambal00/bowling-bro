@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:54">
+<meta name="bb-version" content="2026-12-05 19:56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -841,7 +841,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <button id="menu-game-btn">Back to scoring</button>
         <button id="header-setup-btn">Bowl</button>
         <button id="menu-league-btn">Your Stats</button>
-        <button id="menu-team-btn" class="hidden">Your Team</button>
+        <button id="menu-team-btn" class="hidden">Team Stats</button>
         <button id="menu-goals-btn">Your Goals</button>
         <button id="menu-arsenal-btn">Your Arsenal</button>
         <button id="header-profile-btn">Profile</button>
@@ -1282,7 +1282,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       </button>
       <button class="home-btn home-card home-sq hidden" id="home-league-btn">
         <svg class="home-icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 3.4M17 6h2.5a2.5 2.5 0 0 1-2.6 3.4M12 13v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-        <span>Your Team</span>
+        <span>Team Stats</span>
         <span class="new-dot hidden" id="home-league-dot" aria-label="New results"></span>
       </button>
       <button class="home-btn home-card home-sq" id="home-profile-btn">
@@ -1499,7 +1499,7 @@ function showView(name){
   document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
   setPlaceLabel(name);
   if (name!=="game"){
-    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", league:"Your Team", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
+    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", league:"Team Stats", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
     document.getElementById("game-label").textContent = labels[name] || "";
   }
   svNote(name);
@@ -4514,7 +4514,7 @@ function renderTeamRecords(el, embedded){
   function wks(xs){ return xs.map(function(x){ return "Week " + x.week + " " + opp(x.week); }).join("; "); }
 
   if (!embedded){
-  var back = add(el, "button", "full lg-back", "‹ Your Team"); back.style.marginBottom = "12px";
+  var back = add(el, "button", "full lg-back", "‹ Team Stats"); back.style.marginBottom = "12px";
   back.addEventListener("click", function(){ lgMode = "main"; renderLeaguePage(); window.scrollTo(0, 0); });
   var head = add(el, "div", "card lg-card");
   add(head, "div", "lg-kicker", "Team records · " + sheetLg.data.season);
@@ -4946,7 +4946,7 @@ function renderSheetAdmin(){
     var r = add(body, "div", "lg-man");
     add(r, "span", "", m.name);
   });
-  add(body, "p", "lg-fine", "Only bowlers on this list see Your Team and get nights filled in from the sheet. Everyone else using Bowling Bro' sees nothing of it.");
+  add(body, "p", "lg-fine", "Only bowlers on this list see Team Stats and get nights filled in from the sheet. Everyone else using Bowling Bro' sees nothing of it.");
 }
 
 function sheetTagFor(h){
