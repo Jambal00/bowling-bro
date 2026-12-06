@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 07:12">
+<meta name="bb-version" content="2026-12-06 12:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3799,7 +3799,7 @@ function renderHistory(){
   renderStatsLeagues();
   el.innerHTML = "";
   statusEl.textContent = !cloud.ready ? "Loading your saved series…"
-    : cloud.col ? "Saved to your account — available on any device you sign in on."
+    : cloud.col ? (practiceTab ? "Tap a session to see its details and share it on its own." : "Tap a night to see its details and share it on its own.")
     : "Account storage isn't available here (" + (cloud.why || "unknown reason") + "), so this shows only series saved on this device.";
   if (!items.length && cloud.ready){
     var empty = document.createElement("p");
