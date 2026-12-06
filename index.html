@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:51">
+<meta name="bb-version" content="2026-12-05 18:54">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -292,6 +292,20 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .vbars i { display: block; width: 100%; background: #2f6fed; border-radius: 4px 4px 0 0; } .vbars i.hi { background: #e8833a; }
 .card-note { font-size: 13px; color: #5b5b5b; line-height: 1.45; margin: 10px 0 0; }
 .work-on { background: #eef3ff; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; margin-top: 12px; color: #1a1a1a; }
+.night-card { padding: 12px 2px; border-bottom: 1px solid #ece9df; cursor: pointer; }
+.night-card.editing { background: #eef3fe; border-radius: 10px; padding: 12px 10px; }
+.nc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #5b5b5b; }
+.nc-mid { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 4px; }
+.nc-ser { font-size: 22px; font-weight: 800; color: #1a1a1a; } .nc-ser small { font-size: 12px; color: #5b5b5b; font-weight: 600; }
+.nc-ser .nc-hc { color: #8a877c; } .nc-ser small.nc-hcl { color: #6b6b6b; }
+.nc-games { font-size: 14px; margin-top: 3px; color: #1a1a1a; }
+.night-card .good, .nc-legend .good { color: #1d7a46; font-weight: 700; } .night-card .bad, .nc-legend .bad { color: #b3261e; font-weight: 700; }
+.nc-pts { text-align: right; font-size: 16px; font-weight: 700; color: #1a1a1a; } .nc-pts small { font-size: 12px; color: #5b5b5b; font-weight: 600; }
+.nc-dots { font-size: 14px; letter-spacing: 2px; margin-top: 3px; }
+.nc-bot { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: #1a1a1a; margin-top: 6px; }
+.nc-note { color: #5b5b5b; font-style: italic; }
+.nc-season { font-size: 13px; color: #1a1a1a; margin: 0 0 4px; font-weight: 600; }
+.nc-legend { font-size: 12px; color: #5b5b5b; margin: 0 0 6px; line-height: 1.4; }
 .lg-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .lg-table th { font-size: 11px; color: #77756c; font-weight: 600; text-align: right; padding: 4px 4px 6px; border-bottom: 1px solid #e6e3d8; }
 .lg-table td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #f0eee6; color: #1a1a1a; }
@@ -1163,6 +1177,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     </div>
     <div class="card hidden" id="bygame-card"></div>
     <div class="card hidden" id="spread-card"></div>
+    <div class="card hidden" id="patterns-card"></div>
     <div class="card hidden" id="chart-card">
       <h2 id="chart-title">Trend</h2>
       <div class="preset-row" id="chart-tabs"></div>
@@ -1189,7 +1204,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <p id="history-status" style="font-size:11px;color:#999;margin:-4px 0 8px;"></p>
       <div id="history-list"></div>
     </div>
-    <div class="card hidden" id="patterns-card"></div>
+
     <button class="primary full hidden" id="export-csv-btn" style="margin-bottom:8px;">Export all series as CSV</button>
     <p id="csv-status" style="font-size:12px;color:#6b6b6b;text-align:center;margin:0 0 8px;"></p>
     </div>
@@ -5564,7 +5579,8 @@ function sheetWeekRes(wk){
   }
   if (!res && b.won && pts !== null && b.won.filter(Boolean).length + (b.wonSeries ? 1 : 0) === pts)
     res = b.won.map(function(x){ return x ? "W" : "L"; }).concat([b.wonSeries ? "W" : "L"]);
-  return { week: wk, b: b, pts: pts, hcIn: hc, res: res };
+  var lanesOf = prev && (prev.schedule[String(wk)] || []).filter(function(g){ return g.teams.indexOf(b.team) >= 0; })[0];
+  return { week: wk, b: b, pts: pts, hcIn: hc, res: res, lanes: lanesOf ? lanesOf.lanes : null, oppName: o ? firstLast(o.name) : null };
 }
 function sheetNight(h){
   if (!inSheetLeague()) return null;
@@ -7312,84 +7328,69 @@ function renderDetailTable(el, items){
     pHint.textContent = "Tap a session to see its game scores, add a note, or delete it.";
     el.appendChild(pHint);
   } else {
-  var colSum = [], colN = [], pins = 0, games = 0, spreadSum = 0, spreadN = 0;
-  var bodyRows = [];
+  // one card per night, newest first: scratch and handicap series, the games, points with dots, night vs season average
+  var pins = 0, games = 0, cards = [];
+  function tone(span, cls){ if (cls) span.className = cls; return span; }
   data.forEach(function(d){
-    var h = d.it.h, total = 0;
-    d.sc.forEach(function(s, i){ total += s; colSum[i] = (colSum[i] || 0) + s; colN[i] = (colN[i] || 0) + 1; });
+    var h = d.it.h, total = sum(d.sc);
     pins += total; games += d.sc.length;
-    var avg = total / d.sc.length;
-    var tr = document.createElement("tr");
-    if (editKey === d.key) tr.className = "editing";
-    tr.appendChild(cell("td", String(h.date || "").replace(/\/\d{4}$/, "")));
-    if (showLg){ var lc = cell("td", leagueShort(leagueOf(h))); lc.className = "lg-cell"; lc.style.color = leagueColor(leagueOf(h)); tr.appendChild(lc); }
-    for (var i = 0; i < maxGames; i++){
-      tr.appendChild(isNum(d.sc[i]) ? cell("td", d.sc[i], gameCls(d.sc[i])) : cell("td", ""));
+    var avg = total / d.sc.length, run = pins / games, sn = showSheetCols ? sheetNight(h) : null;
+    var c = document.createElement("div"); c.className = "night-card" + (editKey === d.key ? " editing" : ""); c.setAttribute("role", "button"); c.tabIndex = 0;
+    var top = document.createElement("div"); top.className = "nc-top";
+    var where = [sn ? "Week " + sn.week : String(h.date || "").replace(/\/\d{4}$/, "")];
+    if (sn && sn.lanes) where.push("lanes " + sn.lanes);
+    if (sn && sn.oppName) where.push("vs " + sn.oppName);
+    if (showLg) where.push(leagueShort(leagueOf(h)));
+    var wl = document.createElement("span"); wl.textContent = where.join(" · "); top.appendChild(wl);
+    var tag = sheetTagFor(h); if (tag) wl.appendChild(tag);
+    if (sn) { var dt = document.createElement("span"); dt.textContent = String(h.date || "").replace(/\/\d{4}$/, ""); top.appendChild(dt); }
+    c.appendChild(top);
+    var mid = document.createElement("div"); mid.className = "nc-mid";
+    var left = document.createElement("div");
+    var ser = document.createElement("div"); ser.className = "nc-ser";
+    ser.appendChild(tone(cell("span", total), vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length)));
+    ser.appendChild(cell("small", " scratch"));
+    if (sn && sn.hcIn !== null){ ser.appendChild(cell("span", " · " + (total + 3 * sn.hcIn), "nc-hc")); ser.appendChild(cell("small", " hdcp", "nc-hcl")); }
+    left.appendChild(ser);
+    var gl = document.createElement("div"); gl.className = "nc-games";
+    d.sc.forEach(function(x, i){ if (i) gl.appendChild(document.createTextNode(" · ")); gl.appendChild(tone(cell("span", x), gameCls(x))); });
+    left.appendChild(gl); mid.appendChild(left);
+    if (sn && sn.pts !== null){
+      var pt = document.createElement("div"); pt.className = "nc-pts";
+      var pv = document.createElement("div"); pv.textContent = fmtPts(sn.pts); pv.appendChild(cell("small", " of 4")); pt.appendChild(pv);
+      if (sn.res){ var dd = resDots(sn.res); dd.className += " nc-dots"; pt.appendChild(dd); }
+      mid.appendChild(pt);
     }
-    tr.appendChild(cell("td", total, vsGoal(total, G.series === null ? null : G.series * d.sc.length / 3, G.floor === null ? null : G.floor * d.sc.length)));
-    var sn = showSheetCols ? sheetNight(h) : null;
-    if (showSheetCols) tr.appendChild(cell("td", sn && sn.hcIn !== null ? total + 3 * sn.hcIn : "", "hc"));
-    tr.appendChild(cell("td", avg.toFixed(1), vsGoal(avg, G.average, G.floor)));
-    if (showSheetCols){
-      var pc = cell("td", sn && sn.pts !== null ? fmtPts(sn.pts) : "", "pts");
-      if (sn && sn.res) pc.appendChild(resDots(sn.res));
-      tr.appendChild(pc);
-    }
-    if (d.sc.length > 1){
-      var spread = Math.max.apply(null, d.sc) - Math.min.apply(null, d.sc);
-      spreadSum += spread; spreadN++;
-      tr.appendChild(cell("td", spread, spreadClass(spread)));
-    } else { tr.appendChild(cell("td", "")); }
-    tr.appendChild(cell("td", (pins / games).toFixed(1)));
-    if (showRank) tr.appendChild(cell("td", isNum(h.rank) ? h.rank : ""));
-    tr.appendChild(cell("td", (h.note || "") + (d.it.local && cloud.col ? (h.note ? " · " : "") + "this device only" : ""), "note"));
-    var tag = sheetTagFor(h);
-    if (tag) tr.firstChild.appendChild(tag);
-    tr.addEventListener("click", function(){
+    c.appendChild(mid);
+    var bot = document.createElement("div"); bot.className = "nc-bot";
+    var na = document.createElement("span"); na.textContent = "Night avg "; na.appendChild(tone(cell("b", avg.toFixed(1)), vsGoal(avg, G.average, G.floor))); bot.appendChild(na);
+    var sa = document.createElement("span"); sa.textContent = "Season avg "; sa.appendChild(cell("b", run.toFixed(1))); bot.appendChild(sa);
+    if (h.note || (d.it.local && cloud.col)){ var nt = cell("span", (h.note || "") + (d.it.local && cloud.col ? (h.note ? " · " : "") + "this device only" : ""), "nc-note"); bot.appendChild(nt); }
+    c.appendChild(bot);
+    function open(){
       if (editKey === d.key){ editKey = null; editDraft = null; }
       else { editKey = d.key; editDraft = { rank: isNum(h.rank) ? String(h.rank) : "", note: h.note || "", leagueId: leagueOf(h) }; }
       pendingDeleteKey = null;
       renderHistory();
-    });
-    bodyRows.push(tr);
+    }
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); } });
+    c.setAttribute("data-key", d.key);
+    cards.push(c);
   });
-
-  var table = document.createElement("table"); table.className = "detail-table";
-  var thead = document.createElement("thead");
-  var avgRow = document.createElement("tr"); avgRow.className = "col-avgs";
-  avgRow.appendChild(cell("td", "Avg"));
-  if (showLg) avgRow.appendChild(cell("td", ""));
-  for (var i = 0; i < maxGames; i++) avgRow.appendChild(cell("td", colN[i] ? (colSum[i] / colN[i]).toFixed(1) : ""));
-  avgRow.appendChild(cell("td", pins, "strong"));
-  if (showSheetCols) avgRow.appendChild(cell("td", ""));
-  var overall = pins / games;
-  avgRow.appendChild(cell("td", overall.toFixed(1), "strong" + (G.average !== null && overall >= G.average ? " good" : "")));
-  if (showSheetCols) avgRow.appendChild(cell("td", sheetLg ? fmtPts((sheetBowler(sheetLatest(), sheetLg.me) || {}).mp || 0) : "", "strong"));
-  avgRow.appendChild(cell("td", spreadN ? (spreadSum / spreadN).toFixed(1) : "", spreadN && goalSpread() !== null ? spreadClass(spreadSum / spreadN) : ""));
-  avgRow.appendChild(cell("td", ""));
-  // rank is the league's standing by season average, so the season row shows the latest one entered
-  var latestRank = null;
-  data.forEach(function(d){ if (isNum(d.it.h.rank)) latestRank = d.it.h.rank; });
-  if (showRank) avgRow.appendChild(cell("td", latestRank === null ? "" : latestRank, "strong"));
-  avgRow.appendChild(cell("td", ""));
-  var headRow = document.createElement("tr");
-  headRow.appendChild(cell("th", league ? (showLg ? "Night" : "League") : "Practice"));
-  if (showLg) headRow.appendChild(cell("th", "League"));
-  for (var j = 0; j < maxGames; j++) headRow.appendChild(cell("th", "Game " + (j + 1)));
-  (showSheetCols ? ["Series", "Hdcp", "Average", "Pts"] : [league ? "Series" : "Total", "Average"]).concat(["+/- HL", "Running avg"]).forEach(function(t){ headRow.appendChild(cell("th", t)); });
-  if (showRank) headRow.appendChild(cell("th", "Rank"));
-  var noteTh = cell("th", "Notes"); noteTh.style.textAlign = "left"; headRow.appendChild(noteTh);
-  thead.appendChild(avgRow); thead.appendChild(headRow);
-  var tbody = document.createElement("tbody");
-  bodyRows.forEach(function(r){ tbody.appendChild(r); });
-  table.appendChild(thead); table.appendChild(tbody);
-  var wrap = document.createElement("div"); wrap.className = "detail-wrap";
-  wrap.appendChild(table);
-  el.appendChild(wrap);
-
+  var sumLine = document.createElement("p"); sumLine.className = "nc-season";
+  sumLine.textContent = "Season: " + (pins / games).toFixed(1) + " average · " + pins.toLocaleString() + " pins · " + plural(games, "game") +
+    (showSheetCols && sheetLg && sheetBowler(sheetLatest(), sheetLg.me) ? " · " + fmtPts(sheetBowler(sheetLatest(), sheetLg.me).mp || 0) + " points" : "");
+  el.appendChild(sumLine);
+  if (G.average !== null || G.floor !== null){
+    var lg2 = document.createElement("p"); lg2.className = "nc-legend";
+    lg2.innerHTML = 'Scores use your goals: <b class="good">green</b>' + (G.average !== null ? " at or above " + G.average : "") + ', <b class="bad">red</b>' + (G.floor !== null ? " under " + G.floor : "") + ", black in between.";
+    el.appendChild(lg2);
+  }
+  cards.reverse().forEach(function(c){ el.appendChild(c); });
   var hint = document.createElement("p");
   hint.style.cssText = "font-size:11px;color:#999;margin:8px 0 0;";
-  hint.textContent = "Swipe sideways for more columns. Tap a row to add " + (showRank ? "your season rank or a note" : "a note") + (multiLeague() ? ", move it to another league" : "") + ", or to delete it.";
+  hint.textContent = "Tap a night to add a note" + (multiLeague() ? ", move it to another league" : "") + ", or to delete it.";
   el.appendChild(hint);
   }
 
@@ -7471,7 +7472,8 @@ function renderDetailTable(el, items){
   shareBtn.textContent = "Share this session";
   shareBtn.addEventListener("click", function(){ openSessionShare(editing.it.h); });
   box.appendChild(shareBtn);
-  el.appendChild(box);
+  var under = el.querySelector('.night-card[data-key="' + editKey + '"]');
+  if (under && under.nextSibling) el.insertBefore(box, under.nextSibling); else el.appendChild(box);
 }
 function updateSeriesMeta(it, draft){
   var h = it.h;
