@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 18:55">
+<meta name="bb-version" content="2026-12-05 18:58">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5623,9 +5623,10 @@ function renderStatsExtras(items){
       tile("Average", inField ? "#" + ar : "—", inField ? "of " + field.length : "", inField ? avg(me).toFixed(1) : "9 games to rank");
       var pr = rankOf(all, me, function(x){ return x.mp || 0; }), tied = all.filter(function(x){ return x.id !== me.id && (x.mp || 0) === (me.mp || 0); });
       tile("Points", "#" + pr, "of " + all.length, fmtPts(me.mp || 0) + " pts" + (tied.length ? " · tied" : ""));
-      var last = sheetWeekRes(L.week);
-      var ls = tile("Last night", last && last.pts !== null ? fmtPts(last.pts) : "—", last && last.pts !== null ? "of 4" : "");
-      if (last && last.res) ls.appendChild(resDots(last.res));
+      // third tile: high game, ranked against every bowler's best scratch game this season
+      var hi = {}; sheetWeeks().forEach(function(w){ (w.bowlers || []).forEach(function(x){ if (x.scores) hi[x.id] = Math.max(hi[x.id] || 0, Math.max.apply(null, x.scores)); }); });
+      var his = Object.keys(hi).map(function(k){ return hi[k]; }), myHi = hi[me.id] || 0;
+      tile("High game", "#" + (1 + his.filter(function(v){ return v > myHi; }).length), "of " + his.length, String(myHi));
     }
   }
 
