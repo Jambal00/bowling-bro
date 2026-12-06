@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-05 19:26">
+<meta name="bb-version" content="2026-12-05 19:29">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -340,6 +340,7 @@ body:not(.on-home) .lg-toggle { background: var(--chrome, rgba(255,255,255,0.14)
 .hl-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid #ece9df; font-size: 14px; color: #1a1a1a; }
 .hl-line b { white-space: nowrap; color: #1a1a1a; } .hl-line b.hl-good { color: #2d6a2b; } .hl-line b.hl-bad { color: #b3261e; }
 .hl-when { font-size: 12px; color: #5b5b5b; }
+.hl-sublist { padding: 0 0 4px 12px; } .hl-subrow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; font-size: 14px; color: #1a1a1a; } .hl-subrow b { font-variant-numeric: tabular-nums; }
 .hl-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .hl-table th { font-size: 12px; color: #5b5b5b; font-weight: 600; padding: 4px; text-align: right; cursor: pointer; user-select: none; }
 .hl-table th:first-child { text-align: left; } .hl-table th.hl-grp { font-size: 11px; text-align: center; padding: 2px 4px; cursor: default; }
@@ -4570,11 +4571,17 @@ function renderTeamRecords(el, embedded){
   [].forEach.call(h2.cells, function(th){ th.addEventListener("click", function(){ sortKey = th.dataset.k; drawBowlers(); }); });
   drawBowlers();
   add(c2, "div", "hl-gap");
-  var moa = top(log, function(x){ return x.avgIn === null ? null : x.series - Math.round(3 * x.avgIn); });
-  if (moa.v !== null) line(c2, "Most over average", moa.all.map(function(x){ return shortName(x.name) + ", Wk " + x.week + " (" + x.series + " on a " + x.avgIn.toFixed(1) + ")"; }).join("; "), (moa.v >= 0 ? "+" : "−") + Math.abs(moa.v), moa.v >= 0 ? "good" : "");
-  var perfect = {}; log.forEach(function(x){ if (x.pts === 4) perfect[x.id] = (perfect[x.id] || { name: x.name, n: 0 }), perfect[x.id].n++; });
+  // perfect nights: each bowler on a line of their own, the count on the right
+  var perfect = {}; log.forEach(function(x){ if (x.pts === 4){ perfect[x.id] = perfect[x.id] || { name: x.name, n: 0, wks: [] }; perfect[x.id].n++; perfect[x.id].wks.push(x.week); } });
   var pList = Object.keys(perfect).map(function(k){ return perfect[k]; }).sort(function(a, z){ return z.n - a.n || (a.name < z.name ? -1 : 1); });
-  line(c2, "Perfect nights (4 of 4)", "", pList.length ? pList.map(function(p){ return shortName(p.name) + " " + p.n; }).join(" · ") : "Not yet");
+  line(c2, "Perfect nights (4 of 4 points)", "", pList.length ? "" : "Not yet");
+  if (pList.length){
+    var pl = add(c2, "div", "hl-sublist");
+    pList.forEach(function(p){
+      var r = add(pl, "div", "hl-subrow"), l = add(r, "span", "", shortName(p.name));
+      add(l, "span", "hl-when", " · Wk " + p.wks.join(", ")); add(r, "b", "", p.n);
+    });
+  }
 
   // Wins and losses, with handicap
   var c1 = card("Wins and losses"); add(c1, "div", "hl-gap");
