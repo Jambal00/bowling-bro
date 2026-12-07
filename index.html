@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 14:41">
+<meta name="bb-version" content="2026-12-06 18:06">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1018,6 +1018,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <button class="primary full" id="next-game-btn">Start next game</button>
       <div style="margin-top:8px;"><button class="full" id="end-series-btn">End series &amp; see summary</button></div>
     </div>
+    <button type="button" class="small-link cancel-tonight" style="display:block;margin:14px auto 0;color:#a33;">Cancel tonight</button>
   </div>
 
   <!-- SCORES-ONLY VIEW -->
@@ -1046,6 +1047,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <button class="primary full" id="night-done-btn">Done for tonight</button>
     <button class="full hidden" id="night-share-btn" style="margin-top:8px;">Share this session</button>
     <p style="font-size:12px;color:#6b6b6b;text-align:center;margin:8px 0 0;line-height:1.4;">Each score is saved as you add it. You can close the app between games.</p>
+    <button type="button" class="small-link cancel-tonight" style="display:block;margin:14px auto 0;color:#a33;">Cancel tonight</button>
   </div>
 
   <!-- PHOTO VIEW -->
@@ -1077,6 +1079,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <button class="primary full" id="photo-done-btn">Done for tonight</button>
       <button class="full hidden" id="photo-share-btn" style="margin-top:8px;">Share this session</button>
       <p style="font-size:12px;color:#6b6b6b;text-align:center;margin:8px 0 0;line-height:1.4;">Each game is saved as you add it. You can close the app between games.</p>
+      <button type="button" class="small-link cancel-tonight" style="display:block;margin:14px auto 0;color:#a33;">Cancel tonight</button>
     </div>
 
     <div id="photo-attach" class="hidden">
@@ -3690,6 +3693,38 @@ function cancelNight(){
   updateSetupPrimaryButton();
 }
 document.querySelectorAll(".mode-back").forEach(function(b){ b.addEventListener("click", cancelNight); });
+// Cancel tonight: throw away the night in progress (from this phone and the account) and go Home
+function cancelTonight(){
+  var n = nightGameCount(), sentNote = photoActive() ? " Games you already sent to teammates stay with them." : "";
+  var q = n ? "Cancel tonight? This deletes the " + plural(n, "game") + " you've entered tonight, from this phone and your account. It can't be undone." + sentNote
+            : "Cancel tonight and go back to Home?";
+  if (!confirm(q)) return;
+  var gone = [];
+  if (nightActive() && state.night.saved) gone.push(["night", state.night.id]);
+  if (photoActive() && state.photoNight.saved) gone.push(["photo", state.photoNight.id]);
+  if (state.savedSeriesId) gone.push(["", state.savedSeriesId]);
+  gone.forEach(function(g){
+    var id = g[1];
+    state.seriesHistory = state.seriesHistory.filter(function(h){ return h.id !== id; });
+    if (!cloud.col) return;
+    var del = function(){ return cloud.col.doc(id).delete(); };
+    // wait for any save still on its way, so it can't put the night back after the delete
+    if (g[0] === "photo") photoWrite = photoWrite.then(del).then(null, function(){});
+    else if (g[0] === "night") nightWrite = nightWrite.then(del).then(null, function(){});
+    else del().then(null, function(){});
+  });
+  state.night = null; state.photoNight = null; state.savedSeriesId = null;
+  state.games = []; state.setupDone = false; state.lanes = "";
+  state.sessionType = "league"; state.sessionLeague = null; applySessionType();
+  document.getElementById("setup-lanes").value = "";
+  returnView = null;
+  document.getElementById("save-status").textContent = "";
+  saveState();
+  renderHistory();
+  updateSetupPrimaryButton();
+  showView("home");
+}
+document.querySelectorAll(".cancel-tonight").forEach(function(b){ b.addEventListener("click", cancelTonight); });
 document.getElementById("new-series-btn").addEventListener("click", function(){
   resetSeries();
 });
