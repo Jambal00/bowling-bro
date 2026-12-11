@@ -29,6 +29,7 @@ def short_key(n):
 
 def parse(T):
     T = re.sub(r"\s+", " ", T)
+    T = re.sub(r"(\d)½", r"\1 ½", T)   # half points come as "262 ½" or "262½"; read both
     m = re.search(r"(\d+)/(\d+)/(\d{4}) Week (\d+) of (\d+)", T)
     if not m: raise ValueError("no 'Week N of M' header")
     wk, weeks_in = int(m.group(4)), int(m.group(5))
