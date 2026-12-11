@@ -45,11 +45,11 @@ def parse(T):
     st = T.split("Place # Team Name", 1)[1].split("Review of", 1)[0] if "Place # Team Name" in T else T.split("HDCP 1 ", 1)[1].split("Review of", 1)[0]
     st = re.sub(r"^.*?HDCP (?=1 )", "", st)
     standings = []
-    for g in re.finditer(r"(\d) (\d) ([A-Z0-9' ]+?) ([\d.]+) (\d+(?: ½)?) (\d+(?: ½)?) [\d.]+ \d+(?: ½)? \d+(?: ½)? (\d+) (\d+) (\d+)", st):
+    for g in re.finditer(r"(\d) (\d) ([A-Z0-9' ]+?) ([\d.]+) (\d+(?: ?½)?) (\d+(?: ?½)?) [\d.]+ \d+(?: ?½)? \d+(?: ?½)? (\d+) (\d+) (\d+)", st):
         standings.append(dict(place=int(g[1]), team=int(g[2]), pctWon=float(g[4]), won=num(g[5]), lost=num(g[6]), scratchPins=int(g[8]), hdcpPins=int(g[9])))
     rs = T.split("Review of Last Week", 1)[1].split("Season High", 1)[0]
     results = []
-    for g in re.finditer(r"(\d-\d) ([A-Z0-9' ]+?) (\d+) (\d+) (\d+) (\d+) (\d+(?: ½)?) <---> ([A-Z0-9' ]+?) (\d+) (\d+) (\d+) (\d+) (\d+(?: ½)?)", rs):
+    for g in re.finditer(r"(\d-\d) ([A-Z0-9' ]+?) (\d+) (\d+) (\d+) (\d+) (\d+(?: ?½)?) <---> ([A-Z0-9' ]+?) (\d+) (\d+) (\d+) (\d+) (\d+(?: ?½)?)", rs):
         results.append(dict(lanes=g[1], a=dict(name=g[2].strip(), hdcpGames=[int(g[3]), int(g[4]), int(g[5])], hdcpTotal=int(g[6]), won=num(g[7])),
                             b=dict(name=g[8].strip(), hdcpGames=[int(g[9]), int(g[10]), int(g[11])], hdcpTotal=int(g[12]), won=num(g[13]))))
     seg = T.split("High Individual Match Points", 1)[1].split("Last Week's Top", 1)[0] if "High Individual Match Points" in T else ""
@@ -156,7 +156,13 @@ def main(sheet_path, prev_path, out_path):
                 ga = [s + x["hc"] for s in (x["b"].get("scores") or x["b"]["_blind"])]
                 gb = [s + y["hc"] for s in (y["b"].get("scores") or y["b"]["_blind"])]
                 pa = sum(1 if a > c else .5 if a == c else 0 for a, c in zip(ga + [sum(ga)], gb + [sum(gb)]))
-                if (x["pts"] is not None and abs(pa - x["pts"]) > .01) or (y["pts"] is not None and abs(4 - pa - y["pts"]) > .01): ok = False; break
+                blind = bool(x["b"].get("_blind") or y["b"].get("_blind"))
+                # Against a blind (absent bowler) the league's award doesn't follow the pins, so the
+                # sheet's points for the bowler who did bowl are taken as given rather than checked.
+                if not blind and ((x["pts"] is not None and abs(pa - x["pts"]) > .01) or (y["pts"] is not None and abs(4 - pa - y["pts"]) > .01)): ok = False; break
+                if blind:
+                    if not x["b"].get("_blind") and x["pts"] is not None: pa = x["pts"]
+                    elif not y["b"].get("_blind") and y["pts"] is not None: pa = 4 - y["pts"]
                 res.append((x["b"]["id"], y["b"]["id"], [a > c for a, c in zip(ga, gb)], [c > a for a, c in zip(ga, gb)], sum(ga) > sum(gb), sum(gb) > sum(ga), pa))
             if ok: sols.append(res)
         if len(sols) > 1:
@@ -167,6 +173,8 @@ def main(sheet_path, prev_path, out_path):
         if len(sols) != 1: problems.append("%s v %s: %s pairing of bowlers fits the points" % (r["a"]["name"], r["b"]["name"], "no" if not sols else "more than one")); continue
         for ia, ib, wa, wb, sa, sb, pa in sols[0]:
             out[ia] = dict(won=wa, wonSeries=sa, pts=pa, opp=ib); out[ib] = dict(won=wb, wonSeries=sb, pts=4 - pa, opp=ia)
+            for i, o in ((ia, out[ia]), (ib, out[ib])):
+                if any(m["b"]["id"] == i and m["b"].get("_blind") for m in ma + mb): o["pts"] = 0  # a blind earns no points
     for b in w["bowlers"]:
         b.pop("_blind", None); b.pop("_series", None)
         if b["id"] in out:
