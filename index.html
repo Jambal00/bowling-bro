@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-06 18:10">
+<meta name="bb-version" content="2026-12-16 11:30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5869,53 +5869,30 @@ function renderStatsExtras(items){
   }
 
   // shot stats by pin count, from nights scored frame by frame or from photos
-  var fb = {}, conv = {}, byFrame = [], fbN = 0, spl = [0, 0], fgames = 0;
-  items.forEach(function(it){ (it.h.games || []).forEach(function(g){
-    if (!g || !g.frames || g.frames.length < 10) return; fgames++;
-    g.frames.forEach(function(f, fi){
-      var kn = (f.balls || []).map(function(x){ return x && isNum(x.knocked) ? x.knocked : null; });
-      if (!kn.length || kn[0] === null) return;
-      var tries = fi < 9 ? [kn.slice(0, 2)] : (kn[0] === 10 ? [[10]].concat(kn[1] === 10 ? [[10]] : (kn.length > 2 && kn[1] !== null ? [[kn[1], kn[2]]] : [])) : [kn.slice(0, 2)]);
-      tries.forEach(function(t, ti){
-        var c0 = t[0]; fb[c0] = (fb[c0] || 0) + 1; fbN++;
-        if (ti === 0){ byFrame[fi] = byFrame[fi] || [0, 0]; byFrame[fi][1]++; if (c0 === 10) byFrame[fi][0]++; }
-        if (c0 < 10 && isNum(t[1])){
-          var k = c0 >= 7 ? c0 : 6; conv[k] = conv[k] || [0, 0]; conv[k][1]++; if (c0 + t[1] === 10) conv[k][0]++;
-          if (ti === 0 && (f.splitBalls || []).indexOf(0) >= 0){ spl[1]++; if (c0 + t[1] === 10) spl[0]++; }
-        }
-      });
-    });
-  }); });
+  var pcs = pinCountStats(items), fb = pcs.fb, conv = pcs.conv, byFrame = pcs.byFrame, fbN = pcs.fbN, spl = pcs.spl, fgames = pcs.fgames;
   if (fgames){
     var sc = el("shots-count-card"); sc.classList.remove("hidden");
     function pct(a, b){ return b ? Math.round(100 * a / b) + "%" : "—"; }
     add(sc, "h2", "", "By pin count");
     add(sc, "p", "card-sub", "From " + plural(fgames, "game") + " scored by photo or frame. The app knows how many pins fell, not which ones.");
     add(sc, "div", "rec-sub", "What your first ball leaves");
-    [["Strike", function(c){ return c === 10; }], ["9", function(c){ return c === 9; }], ["8", function(c){ return c === 8; }], ["7", function(c){ return c === 7; }], ["6 or less", function(c){ return c <= 6; }]].forEach(function(r){
-      var n = Object.keys(fb).filter(function(k){ return r[1](Number(k)); }).reduce(function(a, k){ return a + fb[k]; }, 0);
+    PC_LEAVE_ROWS.forEach(function(r){
+      var n = pcLeaveCount(pcs, r[1]);
       var b = add(sc, "div", "hbar"); add(b, "span", "lab", r[0]);
       var f = add(add(b, "span", "trk"), "span", "fill"); f.style.width = Math.round(100 * n / fbN) + "%";
       add(b, "b", "", pct(n, fbN)); add(b, "span", "n", n);
     });
     add(sc, "div", "rec-sub", "Spares by what was left");
     var t = add(sc, "table", "lg-table"), tb = add(t, "tbody");
-    [[9, "After a 9 (one pin)"], [8, "After an 8"], [7, "After a 7"], [6, "After 6 or less"]].forEach(function(r){
+    PC_SPARE_ROWS.forEach(function(r){
       var x = conv[r[0]]; if (!x) return; var tr = add(tb, "tr");
       add(tr, "td", "", r[1]); add(tr, "td", "", x[0] + " of " + x[1]); add(tr, "td", x[1] >= 5 && x[0] / x[1] >= 0.7 ? "good" : (x[1] >= 5 && x[0] / x[1] < 0.4 ? "bad" : ""), pct(x[0], x[1]));
     });
     if (spl[1]){ var tr2 = add(tb, "tr"); add(tr2, "td", "", "Splits"); add(tr2, "td", "", spl[0] + " of " + spl[1]); add(tr2, "td", "", pct(spl[0], spl[1])); }
     add(sc, "div", "rec-sub", "Strike % by frame");
-    var vb2 = add(sc, "div", "vbars"), lowF = null;
-    byFrame.forEach(function(x, i){ var p = x[1] ? x[0] / x[1] : 0; if (lowF === null || p < byFrame[lowF][0] / byFrame[lowF][1]) lowF = i; });
+    var vb2 = add(sc, "div", "vbars"), lowF = pcs.lowF;
     byFrame.forEach(function(x, i){ var p = x[1] ? x[0] / x[1] : 0, col = add(vb2, "div"); col.style.height = "120px"; add(col, "span", "", Math.round(100 * p)); var bar = add(col, "i", i === lowF ? "hi" : ""); bar.style.height = Math.round(90 * p) + "px"; add(col, "span", "", i + 1); });
-    // what to work on: the leave (8 or 7) with the most spares missed versus your single-pin rate
-    var ref = conv[9] && conv[9][1] ? conv[9][0] / conv[9][1] : 0.8, pick = null;
-    [8, 7].forEach(function(k){ var x = conv[k]; if (!x || x[1] < 8) return; var gain = x[1] * ref - x[0]; if (gain > 0 && (!pick || gain > pick.gain)) pick = { k: k, x: x, gain: gain }; });
-    if (pick){
-      var w2 = add(sc, "div", "work-on");
-      w2.textContent = "What to work on: your " + pick.k + "-count spares. You're making " + pct(pick.x[0], pick.x[1]) + ", and they come up " + (pick.x[1] / fgames).toFixed(1) + " times a game. Making them at your single-pin rate (" + Math.round(100 * ref) + "%) would be worth about " + Math.max(1, Math.round(pick.gain * 10 / fgames)) + " pins a game.";
-    }
+    if (pcs.pick){ var w2 = add(sc, "div", "work-on"); w2.textContent = pcWorkOn(pcs); }
   }
 
   // patterns (league sheet only): average by lane pair, and your points by opposing team
@@ -5952,6 +5929,53 @@ function renderStatsExtras(items){
       }
     }
   }
+}
+// Shot stats by pin count, from nights scored frame by frame or from photos: what the first ball
+// leaves, spares by what was left, splits, and strike % frame by frame. Used by Your Stats and the
+// shareable summary, so the two always agree.
+function pinCountStats(items){
+  var fb = {}, conv = {}, byFrame = [], fbN = 0, spl = [0, 0], fgames = 0;
+  items.forEach(function(it){ (it.h.games || []).forEach(function(g){
+    if (!g || !g.frames || g.frames.length < 10) return; fgames++;
+    g.frames.forEach(function(f, fi){
+      var kn = (f.balls || []).map(function(x){ return x && isNum(x.knocked) ? x.knocked : null; });
+      if (!kn.length || kn[0] === null) return;
+      // every ball at a full rack counts as a first ball, the 10th's fill balls included, the same way
+      // the Strike % tile counts them (so the two never disagree)
+      var tries = [kn.slice(0, 2)];
+      if (fi === 9){
+        if (kn[0] === 10){
+          tries = [[10]];
+          if (isNum(kn[1])){
+            if (kn[1] === 10){ tries.push([10]); if (isNum(kn[2])) tries.push([kn[2]]); }
+            else tries.push(isNum(kn[2]) ? [kn[1], kn[2]] : [kn[1]]);
+          }
+        } else if (isNum(kn[1]) && kn[0] + kn[1] === 10 && isNum(kn[2])) tries.push([kn[2]]);
+      }
+      tries.forEach(function(t, ti){
+        var c0 = t[0]; fb[c0] = (fb[c0] || 0) + 1; fbN++;
+        if (ti === 0){ byFrame[fi] = byFrame[fi] || [0, 0]; byFrame[fi][1]++; if (c0 === 10) byFrame[fi][0]++; }
+        if (c0 < 10 && isNum(t[1])){
+          var k = c0 >= 7 ? c0 : 6; conv[k] = conv[k] || [0, 0]; conv[k][1]++; if (c0 + t[1] === 10) conv[k][0]++;
+          if (ti === 0 && (f.splitBalls || []).indexOf(0) >= 0){ spl[1]++; if (c0 + t[1] === 10) spl[0]++; }
+        }
+      });
+    });
+  }); });
+  var ref = conv[9] && conv[9][1] ? conv[9][0] / conv[9][1] : 0.8, pick = null;
+  [8, 7].forEach(function(k){ var x = conv[k]; if (!x || x[1] < 8) return; var gain = x[1] * ref - x[0]; if (gain > 0 && (!pick || gain > pick.gain)) pick = { k: k, x: x, gain: gain }; });
+  var lowF = null;
+  byFrame.forEach(function(x, i){ if (!x || !x[1]) return; if (lowF === null || x[0] / x[1] < byFrame[lowF][0] / byFrame[lowF][1]) lowF = i; });
+  return { fb: fb, fbN: fbN, conv: conv, spl: spl, byFrame: byFrame, fgames: fgames, ref: ref, pick: pick, lowF: lowF };
+}
+// the first-ball rows and spare rows, as both views list them
+var PC_LEAVE_ROWS = [["Strike", function(c){ return c === 10; }], ["9", function(c){ return c === 9; }], ["8", function(c){ return c === 8; }], ["7", function(c){ return c === 7; }], ["6 or less", function(c){ return c <= 6; }]];
+var PC_SPARE_ROWS = [[9, "After a 9 (one pin)"], [8, "After an 8"], [7, "After a 7"], [6, "After 6 or less"]];
+function pcLeaveCount(pc, test){ return Object.keys(pc.fb).filter(function(k){ return test(Number(k)); }).reduce(function(a, k){ return a + pc.fb[k]; }, 0); }
+function pcWorkOn(pc){
+  if (!pc.pick) return "";
+  var x = pc.pick.x, pc2 = function(a, b){ return b ? Math.round(100 * a / b) + "%" : "\u2014"; };
+  return "What to work on: your " + pc.pick.k + "-count spares. You're making " + pc2(x[0], x[1]) + ", and they come up " + (x[1] / pc.fgames).toFixed(1) + " times a game. Making them at your single-pin rate (" + Math.round(100 * pc.ref) + "%) would be worth about " + Math.max(1, Math.round(pc.pick.gain * 10 / pc.fgames)) + " pins a game.";
 }
 function renderSeason(items){
   var s = seasonStats(items);
@@ -6088,9 +6112,74 @@ function renderShots(items){
 // ---------- shareable stats summary ----------
 // The summary is drawn as one self-contained SVG so the same picture serves the on-screen
 // preview, the image handed to the phone's share sheet, and the PDF.
-var shareOpts = { which: "league", range: "all", totals: true, chart: true, shots: true, goals: true, shotGoals: true, table: true };
-var SHARE_PARTS = [["totals", "Season totals"], ["chart", "Chart"], ["shots", "Shot stats"], ["goals", "Scoring goals"], ["shotGoals", "Shot-by-shot goals"], ["table", "Week-by-week or session list"]];
+var shareOpts = { which: "league", range: "all", totals: true, chart: true, byGame: true, spread: true, rankings: true, shots: true, leaves: true, goals: true, shotGoals: true, table: true };
+var SHARE_PARTS = [["totals", "Season totals"], ["byGame", "Average by game"], ["spread", "Game distribution"], ["rankings", "League rankings"], ["chart", "Chart"], ["shots", "Shot stats"], ["leaves", "Leaves and spare pickups"], ["goals", "Scoring goals"], ["shotGoals", "Shot-by-shot goals"], ["table", "Week-by-week or session list"]];
 var SHEET_ROWS_MAX = 15;
+// Sections the stats summary and the single-session share both draw. D is the builder's drawing kit:
+// its text/rect/line, its heading/brk/tiles (which move its y), its page sizes, and y itself.
+function drawLeavesSection(D, pcs){
+  var y = D.y, P = D.P, W = D.W, IW = D.IW, text = D.text, rect = D.rect, line = D.line;
+  function sync(fn){ return function(){ D.y = y; var r = fn.apply(null, arguments); y = D.y; return r; }; }
+  var heading = sync(D.heading), brk = sync(D.brk);
+  var INK = "#1a1a1a", MUTE = "#6b6b6b", RULE = "#e2e0d5", BLUE = "#2f6fed", GREEN = "#1d7a46";
+  heading("Leaves and spare pickups");
+  y += 14; text(P, y, "From " + plural(pcs.fgames, "game") + " scored by photo or frame. Counts of pins, not which pins.", 12, 400, MUTE);
+  var colW = (IW - 32) / 2, lx = P, rx = P + colW + 32, top0 = y + 10;
+  // left: what the first ball leaves
+  var ly = top0 + 20; text(lx, ly, "What your first ball leaves", 14, 700);
+  var labW = 70, numW = 76, trkW = colW - labW - numW;
+  PC_LEAVE_ROWS.forEach(function(r){
+    var n = pcLeaveCount(pcs, r[1]), share = pcs.fbN ? n / pcs.fbN : 0;
+    ly += 26; text(lx, ly, r[0], 13, 400);
+    rect(lx + labW, ly - 10, trkW, 10, "#eeece2", 4); rect(lx + labW, ly - 10, Math.max(share ? 3 : 0, trkW * share), 10, BLUE, 4);
+    text(lx + labW + trkW + 40, ly, pctText(n, pcs.fbN), 13, 700, INK, "end"); text(lx + colW, ly, n, 12, 400, MUTE, "end");
+  });
+  // right: spares by what was left
+  var ry = top0 + 20; text(rx, ry, "Spare pickups by what was left", 14, 700);
+  var sparesRows = PC_SPARE_ROWS.filter(function(r){ return pcs.conv[r[0]]; }).map(function(r){ return [r[1], pcs.conv[r[0]]]; });
+  if (pcs.spl[1]) sparesRows.push(["Splits", pcs.spl, true]);
+  // a bar for each, the share of those spares picked up; green and red as in Your Stats
+  var sLab = 118, sNum = 96, sTrk = colW - sLab - sNum;
+  sparesRows.forEach(function(r){
+    var x = r[1], made = x[1] ? x[0] / x[1] : 0, good = !r[2] && x[1] >= 5 && made >= 0.7, bad = !r[2] && x[1] >= 5 && made < 0.4;
+    var col = good ? GREEN : (bad ? "#c0392b" : INK);
+    ry += 26; text(rx, ry, r[0].replace(" (one pin)", ""), 13, 400);
+    rect(rx + sLab, ry - 10, sTrk, 10, "#eeece2", 4); rect(rx + sLab, ry - 10, Math.max(made ? 3 : 0, sTrk * made), 10, good ? "#2e8b57" : (bad ? "#c0392b" : BLUE), 4);
+    text(rx + sLab + sTrk + 40, ry, pctText(x[0], x[1]), 13, 700, col, "end");
+    text(rx + colW, ry, x[0] + " of " + x[1], 12, 400, MUTE, "end");
+  });
+  y = Math.max(ly, ry) + 16;
+  // strike % frame by frame, the weakest frame in amber
+  brk(); y += 26; text(P, y, "Strike % by frame", 14, 700);
+  var fTop = y + 22, fH = 80, fBand = IW / 10, fBar = Math.min(34, fBand * 0.55);
+  for (var fi = 0; fi < 10; fi++){
+    var fx = pcs.byFrame[fi], fp = fx && fx[1] ? fx[0] / fx[1] : 0, cx = P + fi * fBand + fBand / 2, bh = Math.round(fH * fp);
+    rect(cx - fBar / 2, fTop + fH - bh, fBar, bh, fi === pcs.lowF ? "#f2a900" : BLUE, 3);
+    text(cx, fTop + fH - bh - 6, fx && fx[1] ? Math.round(100 * fp) : "", 12, 700, INK, "middle");
+    text(cx, fTop + fH + 16, fi + 1, 12, 400, MUTE, "middle");
+  }
+  line(P, fTop + fH, W - P, fTop + fH, RULE);
+  y = fTop + fH + 22;
+  D.y = y;
+}
+function drawRankingsSection(D){
+  var y = D.y, P = D.P, W = D.W, IW = D.IW, text = D.text, rect = D.rect, line = D.line;
+  function sync(fn){ return function(){ D.y = y; var r = fn.apply(null, arguments); y = D.y; return r; }; }
+  var heading = sync(D.heading), brk = sync(D.brk), tiles = sync(D.tiles);
+  var INK = "#1a1a1a";
+  var L = sheetLatest(), me = sheetBowler(L, sheetLg.me);
+  if (me && me.games){
+    heading("League rankings · after week " + L.week);
+    var ravg = function(x){ return x.pins / x.games; };
+    var field = L.bowlers.filter(function(x){ return x.games >= 9; }), all = L.bowlers.filter(function(x){ return x.games > 0; });
+    var inField = me.games >= 9, pr = rankOf(all, me, function(x){ return x.mp || 0; });
+    var allG = [], myHi = 0; sheetWeeks().forEach(function(w){ (w.bowlers || []).forEach(function(x){ if (!x.scores) return; x.scores.forEach(function(v){ if (isNum(v)){ allG.push(v); if (x.id === me.id) myHi = Math.max(myHi, v); } }); }); });
+    tiles([["Average", inField ? "#" + rankOf(field, me, ravg) + " of " + field.length : "—", inField ? ravg(me).toFixed(1) + " average" : "9 games to rank"],
+           ["Points", "#" + pr + " of " + all.length, fmtPts(me.mp || 0) + " points"],
+           ["High game", "#" + (1 + allG.filter(function(v){ return v > myHi; }).length) + " of " + allG.length.toLocaleString(), myHi + " · every game bowled"]], 3);
+  }
+  D.y = y;
+}
 function buildStatsSheet(opts){
   var W = 800, P = 40, IW = W - 2 * P, y = 0, out = [];
   // places a printed page may end (sheetToPdf picks the last one that fits); a break inside a table
@@ -6110,14 +6199,18 @@ function buildStatsSheet(opts){
   function tiles(list, cols){
     var cw = IW / cols;
     list.forEach(function(tl, i){
-      var cx = P + (i % cols) * cw, cy = y + Math.floor(i / cols) * 74;
-      text(cx, cy + 18, tl[0], 13, 400, MUTE);
-      text(cx, cy + 46, tl[1], 26, 700);
-      if (tl[2]) text(cx, cy + 63, tl[2], 12, 400, MUTE);
+      // each tile centred in its column
+      var cx = P + (i % cols) * cw + cw / 2, cy = y + Math.floor(i / cols) * 74;
+      text(cx, cy + 18, tl[0], 13, 400, MUTE, "middle");
+      text(cx, cy + 46, tl[1], 26, 700, INK, "middle");
+      if (tl[2]) text(cx, cy + 63, tl[2], 12, 400, MUTE, "middle");
     });
     y += Math.ceil(list.length / cols) * 74;
   }
 
+  // the drawing kit the shared sections use (see drawLeavesSection)
+  var D = { P: P, W: W, IW: IW, y: 0, text: text, rect: rect, line: line,
+    heading: function(t){ y = D.y; heading(t); D.y = y; }, brk: function(hd){ y = D.y; brk(hd); }, tiles: function(l, c){ y = D.y; tiles(l, c); D.y = y; } };
   // ----- page header -----
   var today = new Date(), dateText = (today.getMonth() + 1) + "/" + today.getDate() + "/" + today.getFullYear();
   rect(0, 0, W, 96, BLUE);
@@ -6157,6 +6250,52 @@ function buildStatsSheet(opts){
              ["Games", String(st.games.length)], [practice ? "Sessions" : "Weeks", String(st.totals.length)],
              practice ? ["League average", leagueAvgText] : ["Total pins", st.pins.toLocaleString()]], 6);
     }
+
+    if (opts.byGame){
+    // average by game: league nights game 1, 2, 3; practice first game vs later games
+    var byG = practice
+      ? [{ lab: "First game", v: rows.map(function(d){ return d.sc[0]; }) }, { lab: "Later games", v: [].concat.apply([], rows.map(function(d){ return d.sc.slice(1); })) }]
+      : [0, 1, 2].map(function(i){ return { lab: "Game " + (i + 1), v: rows.map(function(d){ return d.sc[i]; }).filter(isNum) }; });
+    byG = byG.filter(function(r){ return r.v.length; }).map(function(r){ return { lab: r.lab, n: r.v.length, avg: sum(r.v) / r.v.length, hi: Math.max.apply(null, r.v), lo: Math.min.apply(null, r.v) }; });
+    if (byG.length > 1){
+      heading("Average by game");
+      var gLo = Math.min.apply(null, byG.map(function(r){ return r.avg; })), gHi = Math.max.apply(null, byG.map(function(r){ return r.avg; }));
+      var gw = IW / 3;
+      byG.forEach(function(r, gi){
+        var gw2 = IW / byG.length, cx = P + gi * gw2 + gw2 / 2, weak = gHi - gLo >= 3 && r.avg === gLo;
+        text(cx, y + 18, r.lab, 13, 400, MUTE, "middle");
+        text(cx, y + 46, r.avg.toFixed(1), 26, 700, weak ? AMBER : INK, "middle");
+        text(cx, y + 63, "High " + r.hi + " · low " + r.lo + " · " + plural(r.n, "game"), 12, 400, MUTE, "middle");
+      });
+      y += 74;
+    }
+    }
+    // game distribution: how many games in each 25-pin range, highest range on top
+    if (opts.spread){
+      var allSc = [].concat.apply([], rows.map(function(d){ return d.sc; }));
+      if (allSc.length >= 3){
+        var dbins = [{ l: "275–300", lo: 275, hi: 301 }];
+        for (var d0 = 250; d0 >= 100; d0 -= 25) dbins.push({ l: d0 + "–" + (d0 + 24), lo: d0, hi: d0 + 25 });
+        dbins.push({ l: "Under 100", lo: 0, hi: 100 });
+        dbins.forEach(function(x){ x.n = allSc.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
+        // from 275–300 down to the lowest range bowled
+        var lastI = -1; dbins.forEach(function(x, i){ if (x.n) lastI = i; });
+        dbins = dbins.slice(0, lastI + 1);
+        var dmx = Math.max.apply(null, dbins.map(function(x){ return x.n; })) || 1;
+        heading("Game distribution");
+        var dLab = 90, dNum = 90, dTrk = IW - dLab - dNum;
+        dbins.forEach(function(x){
+          y += 26; text(P, y, x.l, 13, 400);
+          rect(P + dLab, y - 11, dTrk, 12, "#eeece2", 4);
+          if (x.n) rect(P + dLab, y - 11, Math.max(3, dTrk * x.n / dmx), 12, x.lo >= 200 ? "#2e8b57" : BLUE, 4);
+          text(P + dLab + dTrk + 30, y, x.n || "", 13, 700, INK, "end");
+          text(W - P, y, x.n ? Math.round(100 * x.n / allSc.length) + "%" : "", 12, 400, MUTE, "end");
+        });
+        y += 20; text(P, y, plural(allSc.length, "game") + " · low " + Math.min.apply(null, allSc) + " · high " + Math.max.apply(null, allSc), 12, 400, MUTE); y += 6;
+      }
+    }
+    // league rankings (league sheet only): where you rank among every bowler
+    if (opts.rankings && !practice && sheetStatsOn()){ D.y = y; drawRankingsSection(D); y = D.y; }
 
     if (opts.chart && practice && view.length){
       heading("Sessions" + (view.length < rows.length ? " · last " + view.length : ""));
@@ -6223,6 +6362,10 @@ function buildStatsSheet(opts){
                ["Open frames", (a.opens / st.shotGames).toFixed(1), "per game"]], 5);
       }
     }
+
+    // leaves and spare pickups by pin count: the same numbers as the By pin count card in Your Stats
+    var pcs = opts.leaves ? pinCountStats(items) : null;
+    if (pcs && pcs.fgames){ D.y = y; drawLeavesSection(D, pcs); y = D.y; }
 
     if ((opts.goals || opts.shotGoals) && !practice){
       var selGoals = goalsFor(statsSingle());
@@ -6412,7 +6555,7 @@ function renderShareSheet(){
     var l = document.createElement("label"), cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = !!shareOpts[pt[0]];
     cb.addEventListener("change", function(){ shareOpts[pt[0]] = cb.checked; renderShareSheet(); });
-    l.appendChild(cb); l.appendChild(document.createTextNode(pt[1] + ((pt[0] === "goals" || pt[0] === "shotGoals") ? " (league only)" : "")));
+    l.appendChild(cb); l.appendChild(document.createTextNode(pt[1] + ((pt[0] === "goals" || pt[0] === "shotGoals" || pt[0] === "rankings") ? " (league only)" : "")));
     parts.appendChild(l);
   });
   currentSheet = buildStatsSheet(shareOpts);
@@ -6489,7 +6632,7 @@ document.getElementById("share-pdf-btn").addEventListener("click", function(){
 // One picture of a single night or practice session, whichever way it was scored. Every session
 // shows its games, series and average; games with frame detail (photo or frame by frame) add the
 // scoresheets and shot stats; frame-by-frame sessions add the line, balls and leaves.
-var sessionShare = { h: null, opts: { sheets: true, shots: true, line: true, note: true }, sheet: null };
+var sessionShare = { h: null, opts: { sheets: true, shots: true, leaves: true, line: true, rankings: true, note: true }, sheet: null };
 function sessionKind(h){
   if (!hasFrameDetail(h)) return "scores";
   return h.source === "photo" ? "photo" : "frames";
@@ -6497,10 +6640,17 @@ function sessionKind(h){
 function sessionGames(h){
   return hasFrameDetail(h) ? h.games.filter(function(g){ return g && g.frames; }) : [];
 }
+// league rankings go on a league night's share when the league's weekly sheet is loaded
+function sessionRankingsOn(h){
+  if (seriesType(h) === "practice" || !inSheetLeague()) return false;
+  var me = sheetBowler(sheetLatest(), sheetLg.me);
+  return !!(me && me.games) && leagueOf(h) === sheetAppLeague();
+}
 function sessionParts(h){
   var kind = sessionKind(h), parts = [];
-  if (kind !== "scores"){ parts.push(["sheets", "Scoresheets"]); parts.push(["shots", "Shot stats"]); }
+  if (kind !== "scores"){ parts.push(["sheets", "Scoresheets"]); parts.push(["shots", "Shot stats"]); parts.push(["leaves", "Leaves and spare pickups"]); }
   if (kind === "frames") parts.push(["line", "Line, balls and leaves"]);
+  if (sessionRankingsOn(h)) parts.push(["rankings", "League rankings"]);
   if (h.note) parts.push(["note", "Note"]);
   return parts;
 }
@@ -6592,7 +6742,7 @@ function buildSessionSheet(h, opts){
   if (season !== null) tl.push([practice ? "Practice avg" : "Season avg", season.toFixed(1)]);
   var tw = IW / tl.length;
   y += 6;
-  tl.forEach(function(t, i){ text(P + i * tw, y + 18, t[0], 13, 400, MUTE); text(P + i * tw, y + 50, t[1], 30, 700, i === 0 ? BLUE : INK); });
+  tl.forEach(function(t, i){ var cx = P + i * tw + tw / 2; text(cx, y + 18, t[0], 13, 400, MUTE, "middle"); text(cx, y + 50, t[1], 30, 700, i === 0 ? BLUE : INK, "middle"); });
   y += 62;
 
   // ----- scoresheets (games with frame detail) -----
@@ -6638,10 +6788,26 @@ function buildSessionSheet(h, opts){
               ["Splits", String(a.splitsLeft), "left"],
               ["Opens", String(a.opens), games.length > 1 ? (a.opens / games.length).toFixed(1) + " per game" : ""]];
     var sw2 = IW / st.length;
-    st.forEach(function(t, i){ var x = P + i * sw2; text(x, y + 20, t[0], 13, 400, MUTE); text(x, y + 50, t[1], 26, 700); if (t[2]) text(x, y + 68, t[2], 12, 400, MUTE); });
+    st.forEach(function(t, i){ var x = P + i * sw2 + sw2 / 2; text(x, y + 20, t[0], 13, 400, MUTE, "middle"); text(x, y + 50, t[1], 26, 700, INK, "middle"); if (t[2]) text(x, y + 68, t[2], 12, 400, MUTE, "middle"); });
     y += 74;
   }
 
+  // leaves and spare pickups, and where you rank in the league: drawn the same way as on the stats summary
+  var D = { P: P, W: W, IW: IW, y: y, text: text, rect: rect, line: line,
+    heading: function(t){ y = D.y; heading(t); D.y = y; }, brk: function(){ y = D.y; brk(); },
+    tiles: function(list, cols){
+      y = D.y; var tw = IW / cols;
+      list.forEach(function(tl, i){
+        var cx = P + (i % cols) * tw + tw / 2, cy = y + Math.floor(i / cols) * 74;
+        text(cx, cy + 18, tl[0], 13, 400, MUTE, "middle"); text(cx, cy + 46, tl[1], 26, 700, INK, "middle");
+        if (tl[2]) text(cx, cy + 63, tl[2], 12, 400, MUTE, "middle");
+      });
+      y += Math.ceil(list.length / cols) * 74; D.y = y;
+    } };
+  if (kind !== "scores" && opts.leaves){
+    var pcs1 = pinCountStats([{ h: { games: games } }]);
+    if (pcs1.fgames){ D.y = y; drawLeavesSection(D, pcs1); y = D.y; }
+  }
   // ----- line, balls and leaves (frame by frame) -----
   if (kind === "frames" && opts.line){
     heading("Line, balls and leaves");
@@ -6662,6 +6828,7 @@ function buildSessionSheet(h, opts){
   }
 
   // ----- note -----
+  if (opts.rankings && sessionRankingsOn(h)){ D.y = y; drawRankingsSection(D); y = D.y; }
   if (h.note && opts.note){
     heading("Note");
     wrap(h.note, 80).forEach(function(l){ y += 22; text(P, y, l, 15, 400); });
