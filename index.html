@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-16 11:30">
+<meta name="bb-version" content="2026-12-16 12:21">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1182,7 +1182,6 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <button class="primary full" id="save-history-btn">Save to season history</button>
     <p id="save-status" style="font-size:12px;color:#6b6b6b;text-align:center;margin:8px 0 0;min-height:15px;"></p>
     <button class="full" id="summary-share-btn" style="margin-top:8px;">Share this session</button>
-    <button class="full" id="export-pdf-btn" style="margin-top:8px;">Export series as PDF</button>
     <div style="text-align:center;margin-top:10px;">
       <button class="small-link" id="new-series-btn">Start a new series</button>
     </div>
@@ -3772,52 +3771,6 @@ document.getElementById("header-setup-btn").addEventListener("click", function()
 function ballUsedList(f){
   return f.balls.map(function(b){ return b.ballUsed || ""; }).join(" / ");
 }
-function buildScoreboardHTML(g, scores){
-  var html = "<div class=\"pdf-scoreboard\">";
-  for (var fi=0; fi<10; fi++){
-    var marks = frameMarksForIndex(g.frames, fi).join(" ");
-    var sc = scores[fi]===null ? "" : scores[fi];
-    html += "<div class=\"pdf-frame\"><div class=\"fnum\">" + (fi+1) + "</div><div class=\"fmarks\">" + marks + "</div><div class=\"fscore\">" + sc + "</div></div>";
-  }
-  html += "</div>";
-  return html;
-}
-function buildPrintReport(){
-  var html = "";
-  html += "<h1>Bowling Bro' Series Report</h1>";
-  html += "<p>" + state.center + (state.lanes ? (" - Lanes " + state.lanes) : "") + " - " + new Date().toLocaleDateString() + "</p>";
-  html += "<p>Arsenal: " + state.arsenal.join(", ") + "</p>";
-  html += "<p>Strike ball: " + state.strikeBall + " - Spare ball: " + state.spareBall + " - Starting line: " + state.startFeet + " feet / " + state.startArrow + " arrow</p>";
-  state.games.forEach(function(g, gi){
-    var scores = computeScoresFromFrames(g.frames);
-    var s = computeGameStats(g);
-    html += "<h2>Game " + (gi+1) + " - Score: " + s.finalScore + "</h2>";
-    html += buildScoreboardHTML(g, scores);
-    html += "<div class=\"pdf-game-stats\">" + gameStatLines(s).map(function(line){
-      return "<div><strong>" + line[0] + ":</strong> " + line[1] + "</div>";
-    }).join("") + "</div>";
-    html += "<table><tr><th>Frame</th><th>Marks</th><th>Line (ft/arrow)</th><th>Ball(s)</th><th>Running score</th><th>Note</th></tr>";
-    g.frames.forEach(function(f, fi){
-      var marks = frameMarksForIndex(g.frames, fi).join(" ");
-      var line = (f.feet!==null && f.feet!==undefined ? f.feet : "") + " / " + (f.arrow!==null && f.arrow!==undefined ? f.arrow : "");
-      html += "<tr><td>" + (fi+1) + "</td><td>" + marks + "</td><td>" + line + "</td><td>" + ballUsedList(f) + "</td><td>" + (scores[fi]===null?"":scores[fi]) + "</td><td>" + frameNoteDisplay(f) + "</td></tr>";
-    });
-    html += "</table>";
-  });
-  var agg = aggregateStats(state.games);
-  html += "<h2>Series Summary</h2>";
-  html += "<p>Total: " + agg.total + " - Average: " + (state.games.length ? (agg.total/state.games.length).toFixed(1) : "0.0") + "</p>";
-  html += "<div class=\"pdf-game-stats\">" + gameStatLines(agg).map(function(line){
-    return "<div><strong>" + line[0] + ":</strong> " + line[1] + "</div>";
-  }).join("") + "</div>";
-  document.getElementById("print-report").className = "";
-  document.getElementById("print-report").innerHTML = html;
-}
-document.getElementById("export-pdf-btn").addEventListener("click", function(){
-  buildPrintReport();
-  window.print();
-});
-
 // ---------- history ----------
 function allSeries(){
   // account series first (newest first), then anything that only exists on this device
@@ -6632,7 +6585,7 @@ document.getElementById("share-pdf-btn").addEventListener("click", function(){
 // One picture of a single night or practice session, whichever way it was scored. Every session
 // shows its games, series and average; games with frame detail (photo or frame by frame) add the
 // scoresheets and shot stats; frame-by-frame sessions add the line, balls and leaves.
-var sessionShare = { h: null, opts: { sheets: true, shots: true, leaves: true, line: true, rankings: true, note: true }, sheet: null };
+var sessionShare = { h: null, opts: { sheets: true, shots: true, leaves: true, line: true, frames: false, rankings: true, note: true }, sheet: null };
 function sessionKind(h){
   if (!hasFrameDetail(h)) return "scores";
   return h.source === "photo" ? "photo" : "frames";
@@ -6649,7 +6602,7 @@ function sessionRankingsOn(h){
 function sessionParts(h){
   var kind = sessionKind(h), parts = [];
   if (kind !== "scores"){ parts.push(["sheets", "Scoresheets"]); parts.push(["shots", "Shot stats"]); parts.push(["leaves", "Leaves and spare pickups"]); }
-  if (kind === "frames") parts.push(["line", "Line, balls and leaves"]);
+  if (kind === "frames"){ parts.push(["line", "Line, balls and leaves"]); parts.push(["frames", "Frame-by-frame detail"]); }
   if (sessionRankingsOn(h)) parts.push(["rankings", "League rankings"]);
   if (h.note) parts.push(["note", "Note"]);
   return parts;
@@ -6812,6 +6765,7 @@ function buildSessionSheet(h, opts){
   if (kind === "frames" && opts.line){
     heading("Line, balls and leaves");
     var rows = [];
+    if (h.arsenal && h.arsenal.length) rows.push(["Arsenal", h.arsenal.join(", ")]);
     if (h.strikeBall || h.spareBall) rows.push(["Balls", [h.strikeBall ? "Strike: " + h.strikeBall : "", h.spareBall ? "Spare: " + h.spareBall : ""].filter(Boolean).join("   ·   ")]);
     if (isNum(h.startFeet) || isNum(h.startArrow)) rows.push(["Starting line", (isNum(h.startFeet) ? h.startFeet + " feet" : "") + (isNum(h.startArrow) ? ", arrow " + h.startArrow : "")]);
     var lv = sessionLeaves(games).slice(0, 4);
@@ -6827,8 +6781,33 @@ function buildSessionSheet(h, opts){
     });
   }
 
-  // ----- note -----
+  // ----- frame by frame: each frame's marks, line, ball and note, game by game -----
+  // (what the old "Export series as PDF" printed; it lives here now so it works from the Home Screen app)
+  if (kind === "frames" && opts.frames){
+    heading("Frame by frame");
+    var fcol = [["Frame", 0, 50], ["Marks", 50, 70], ["Line", 120, 120], ["Ball", 240, 176], ["Score", 416, 56], ["Note", 472, IW - 472]];
+    games.forEach(function(g, gi){
+      var run = computeScoresFromFrames(g.frames);
+      brk(); y += 26; text(P, y, "Game " + (gi + 1), 15, 700); text(W - P, y, run[9] !== null && run[9] !== undefined ? run[9] : "", 15, 700, INK, "end");
+      y += 8; rect(P, y, IW, 24, "#fde9b4", 4);
+      fcol.forEach(function(c){ text(P + c[1] + 8, y + 17, c[0], 12, 700); });
+      y += 24;
+      g.frames.forEach(function(f, fi){
+        if (fi) brk();
+        var lineTxt = [isNum(f.feet) ? f.feet + " ft" : "", isNum(f.arrow) ? "arrow " + f.arrow : ""].filter(Boolean).join(", ");
+        var ballTxt = (f.balls || []).map(function(b){ return b && b.ballUsed; }).filter(Boolean)
+          .filter(function(v, i, a){ return a.indexOf(v) === i; }).join(" / ");
+        var cells = [[String(fi + 1)], [frameMarksForIndex(g.frames, fi).join(" ")], [lineTxt], wrap(ballTxt, 24), [run[fi] === null || run[fi] === undefined ? "" : String(run[fi])], wrap(frameNoteDisplay(f), 34)];
+        var nl = Math.max.apply(null, cells.map(function(c){ return c.length || 1; })), rh = 10 + nl * 16;
+        cells.forEach(function(c, ci){ c.forEach(function(l, li){ text(P + fcol[ci][1] + 8, y + 18 + li * 16, l, 13, ci === 1 ? 700 : 400, ci === 5 ? MUTE : INK); }); });
+        y += rh; line(P, y, W - P, y, "#f1efe6");
+      });
+    });
+  }
+
   if (opts.rankings && sessionRankingsOn(h)){ D.y = y; drawRankingsSection(D); y = D.y; }
+
+  // ----- note -----
   if (h.note && opts.note){
     heading("Note");
     wrap(h.note, 80).forEach(function(l){ y += 22; text(P, y, l, 15, 400); });
