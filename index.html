@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-16 12:21">
+<meta name="bb-version" content="2026-12-16 12:41">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6680,6 +6680,11 @@ function buildSessionSheet(h, opts){
   text(W - P, 70, h.date || "", 13, 400, "#dbe6ff", "end");
   y = 96;
 
+  // a league night that's on the weekly sheet: win, loss or tie against your opponent for each game
+  // and the series (with handicap, checked against the sheet's points), and your points out of 4
+  var sn = practice ? null : sheetNight(h), wl = sn && sn.res && sn.res.length === 4 ? sn.res : null;
+  var WL_COL = { W: "#2e8b57", L: "#c0392b", T: "#f2a900" };
+  function dot(cx, cy, r, res){ out.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + WL_COL[res] + '"/>'); }
   // ----- the games -----
   heading(plural(sc.length, "game"));
   var cols = Math.min(Math.max(sc.length, 3), 6), cw = IW / cols, gh = 78, high = sc.length ? Math.max.apply(null, sc) : null;
@@ -6689,14 +6694,22 @@ function buildSessionSheet(h, opts){
     text(x + 14, yy + 24, "Game " + (i + 1), 13, 400, MUTE);
     text(x + 14, yy + 60, s, 32, 700);
     if (isHigh) text(x + cw - 24, yy + 24, "High", 12, 700, "#a87400", "end");
+    if (wl && i < 3) dot(x + cw - 30, yy + 50, 8, wl[i]);
   });
   y += 8 + Math.ceil(sc.length / cols) * (gh + 10);
   var season = seasonAvgThrough(h), tl = [[practice ? "Total" : "Series", String(total)], ["Average", sc.length ? (total / sc.length).toFixed(1) : "—"]];
   if (season !== null) tl.push([practice ? "Practice avg" : "Season avg", season.toFixed(1)]);
+  if (sn && sn.pts !== null) tl.push(["Points", fmtPts(sn.pts) + "/4"]);
   var tw = IW / tl.length;
   y += 6;
-  tl.forEach(function(t, i){ var cx = P + i * tw + tw / 2; text(cx, y + 18, t[0], 13, 400, MUTE, "middle"); text(cx, y + 50, t[1], 30, 700, i === 0 ? BLUE : INK, "middle"); });
-  y += 62;
+  tl.forEach(function(t, i){
+    var cx = P + i * tw + tw / 2; text(cx, y + 18, t[0], 13, 400, MUTE, "middle"); text(cx, y + 50, t[1], 30, 700, i === 0 ? BLUE : INK, "middle");
+    // the series dot sits beside the series; the points get all four (game 1, 2, 3, series)
+    if (wl && i === 0) dot(cx + 14 + String(t[1]).length * 9.5, y + 40, 7, wl[3]);
+    if (wl && t[0] === "Points") wl.forEach(function(r, k){ dot(cx - 27 + k * 18, y + 66, 6, r); });
+  });
+  y += wl ? 80 : 62;
+  if (sn && (sn.oppName || sn.oppTeam)){ text(W / 2, y, "vs " + [sn.oppName, sn.oppTeam].filter(Boolean).join(", ") + (sn.week ? " · Week " + sn.week : ""), 12, 400, MUTE, "middle"); y += 6; }
 
   // ----- scoresheets (games with frame detail) -----
   if (kind !== "scores" && opts.sheets){
