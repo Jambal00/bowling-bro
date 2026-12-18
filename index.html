@@ -4123,6 +4123,11 @@ function renderOneSeason(d){
     var df = Number(h.b.avg.toFixed(1)) - Number(h.a.avg.toFixed(1));
     psAdd(c, "p", "card-note", Math.abs(df) < 0.05 ? "The same average in both halves." : "Your average " + (df > 0 ? "rose " : "dropped ") + Math.abs(df).toFixed(1) + " pins in the second half.");
   }
+  // the same Average / Scores / Consistency card as Your Stats
+  c = psCard("Trend"); c.id = "ps-chart-card"; c.firstChild.id = "ps-chart-title";
+  psAdd(c, "div", "preset-row").id = "ps-chart-tabs"; psAdd(c, "div", "hidden").id = "ps-chart-range"; psAdd(c, "div", "chart-legend").id = "ps-chart-legend"; psAdd(c, "div").id = "ps-chart-holder";
+  var ro = psAdd(c, "p"); ro.id = "ps-chart-readout"; ro.style.cssText = "font-size:12px;color:#444;margin:6px 0 0;min-height:30px;";
+  renderChart(d.weeks.map(function(w){ return w.it; }), d.l.id);
   c = psCard("Series by week");
   var tot = d.weeks.map(function(w){ return w.total; }), lo = Math.max(0, Math.floor((Math.min.apply(null, tot) - 50) / 50) * 50), hi = Math.max.apply(null, tot), bw = 334 / d.last;
   var svg = svgEl("svg", { viewBox: "0 0 334 172", role: "img", "aria-label": "Series for each week, from " + Math.min.apply(null, tot) + " to " + hi }); svg.style.cssText = "display:block;width:100%;height:auto;";
@@ -7826,10 +7831,10 @@ var CHART_C = { game: "#7c5cc4", night: "#2f6fed", run: "#d9480f", grid: "#e8e6d
 // one colour per game number, in fixed order; games past the fourth share the neutral "extra" colour
 var GAME_COLORS = ["#2f6fed", "#d6332a", "#f08c00", "#c2409a"];   // blue, red, orange, magenta; green is kept for the goal line
 function gameColor(gi){ return GAME_COLORS[gi] || CHART_C.extra; }
-var chartView = "running";
+// which chart, and how far back, on Your Stats; a finished season has its own choice of chart and always shows in full
+var chartState = { view: "running", range: "recent" }, pastChartState = { view: "running" };
 // Long seasons: show the most recent stretch by default, with the whole season one tap away.
 var CHART_RECENT = 10;
-var chartRange = "recent";
 function svgEl(tag, attrs, text){
   var e = document.createElementNS(SVGNS, tag);
   Object.keys(attrs || {}).forEach(function(k){ e.setAttribute(k, attrs[k]); });
@@ -7897,8 +7902,12 @@ function renderPracticeChart(data){
     lgEl.appendChild(wrap);
   });
 }
-function renderChart(items){
-  var card = document.getElementById("chart-card");
+// pastId: draw a finished season's card on its own page (ids start "ps-", goals are that season's)
+function renderChart(items, pastId){
+  var S = pastId ? pastChartState : chartState, chartView = S.view;
+  function part(id){ return document.getElementById((pastId ? "ps-" : "") + id); }
+  var goals = pastId ? goalsFor(pastId) : undefined;
+  var card = part("chart-card");
   var pinsRun = 0, gamesRun = 0;
   var data = sortChrono(items).map(function(it){
     var raw = seriesScores(it.h) || [];
@@ -7913,27 +7922,27 @@ function renderChart(items){
   }).filter(Boolean);
   card.classList.toggle("hidden", !data.length);
   if (!data.length) return;
-  var practiceTab = historyTab === "practice";
+  var practiceTab = !pastId && historyTab === "practice";
 
   // Range switch, offered only once there are more weeks than fit comfortably. The running
   // average above is already worked out over every week, so trimming here only changes the view.
   var fullData = data;   // every week, for figures that should not change with the range switch
-  var rangeEl = document.getElementById("chart-range"), longSeason = data.length > CHART_RECENT;
+  var rangeEl = part("chart-range"), longSeason = !pastId && data.length > CHART_RECENT;   // a finished season always shows in full
   rangeEl.classList.toggle("hidden", !longSeason);
   rangeEl.innerHTML = "";
   if (longSeason){
     [["recent", "Last " + CHART_RECENT + " " + (practiceTab ? "sessions" : "weeks")], ["all", practiceTab ? "All sessions" : "Full season"]].forEach(function(r){
       var b = document.createElement("button");
       b.textContent = r[1];
-      b.className = chartRange === r[0] ? "selected" : "";
-      b.setAttribute("aria-pressed", chartRange === r[0] ? "true" : "false");
-      b.addEventListener("click", function(){ chartRange = r[0]; renderChart(items); });
+      b.className = S.range === r[0] ? "selected" : "";
+      b.setAttribute("aria-pressed", S.range === r[0] ? "true" : "false");
+      b.addEventListener("click", function(){ S.range = r[0]; renderChart(items, pastId); });
       rangeEl.appendChild(b);
     });
-    if (chartRange === "recent") data = data.slice(-CHART_RECENT);
+    if (S.range === "recent") data = data.slice(-CHART_RECENT);
   }
 
-  var tabs = document.getElementById("chart-tabs");
+  var tabs = part("chart-tabs");
   tabs.classList.toggle("hidden", practiceTab);
   if (practiceTab){ renderPracticeChart(data); return; }
   tabs.innerHTML = "";
@@ -7942,7 +7951,7 @@ function renderChart(items){
     chip.className = "preset-chip" + (chartView === v[0] ? " selected" : "");
     chip.textContent = v[1];
     chip.setAttribute("aria-pressed", chartView === v[0] ? "true" : "false");
-    chip.addEventListener("click", function(){ chartView = v[0]; renderChart(items); });
+    chip.addEventListener("click", function(){ S.view = v[0]; renderChart(items, pastId); });
     tabs.appendChild(chip);
   });
 
@@ -7953,7 +7962,7 @@ function renderChart(items){
   if (chartView === "scores"){
     title = "Game scores by " + (practiceTab ? "session" : "week");
     data.forEach(function(d){ vals = vals.concat(d.sc); });
-    if (!practiceTab && goalAverage() !== null) refs.push({ v: goalAverage(), text: "goal " + fmtNum(goalAverage()), color: CHART_C.goal });
+    if (!practiceTab && goalAverage(goals) !== null) refs.push({ v: goalAverage(goals), text: "goal " + fmtNum(goalAverage(goals)), color: CHART_C.goal });
     var maxGames = 0;
     data.forEach(function(d){ maxGames = Math.max(maxGames, d.games.length); });
     // each game's average to date sits with its legend entry; it covers the whole season
@@ -7974,7 +7983,7 @@ function renderChart(items){
     title = "Averages by " + (practiceTab ? "session" : "week");
     data.forEach(function(d){ vals.push(d.run, d.avg); });
     legend = [["line", CHART_C.night, "Running average"], ["line", CHART_C.week, practiceTab ? "Session average" : "Weekly series total"]];
-    if (!practiceTab && goalAverage() !== null) refs.push({ v: goalAverage(), text: "goal " + fmtNum(goalAverage()), color: CHART_C.goal });
+    if (!practiceTab && goalAverage(goals) !== null) refs.push({ v: goalAverage(goals), text: "goal " + fmtNum(goalAverage(goals)), color: CHART_C.goal });
   } else {
     title = "High-low spread by " + (practiceTab ? "session" : "week") + " (lower is steadier)";
     zero = true;
@@ -7984,9 +7993,9 @@ function renderChart(items){
       var sum = 0; multi.forEach(function(d){ sum += d.hi - d.lo; });
       refs.push({ v: sum / multi.length, text: "avg " + (sum / multi.length).toFixed(1) });
     }
-    if (!practiceTab && goalSpread() !== null) refs.push({ v: goalSpread(), text: "goal " + fmtNum(goalSpread()), color: CHART_C.goal });
+    if (!practiceTab && goalSpread(goals) !== null) refs.push({ v: goalSpread(goals), text: "goal " + fmtNum(goalSpread(goals)), color: CHART_C.goal });
   }
-  document.getElementById("chart-title").textContent = title;
+  part("chart-title").textContent = title;
   refs.forEach(function(r){ vals.push(r.v); });
   var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
   var step = [5, 10, 20, 25, 50, 100, 200, 250, 500].filter(function(s){ return (hi - (zero ? 0 : lo)) / s <= 5; })[0] || 1000;
@@ -8065,7 +8074,7 @@ function renderChart(items){
       if (labelPoints) svg.appendChild(svgEl("text", { x: x(i), y: top - 4, "text-anchor": "middle", "font-size": 9, "font-weight": 600, fill: "#1a1a1a" }, v));
     });
   }
-  var readout = document.getElementById("chart-readout");
+  var readout = part("chart-readout");
   var unit = practiceTab ? "session" : "week";
   readout.style.whiteSpace = ""; readout.style.fontSize = "12px";
   readout.textContent = "Tap or hover a " + unit + " to see its numbers.";
@@ -8090,11 +8099,11 @@ function renderChart(items){
     hit.addEventListener("click", function(){ show(i); });
     svg.appendChild(hit);
   });
-  var holder = document.getElementById("chart-holder");
+  var holder = part("chart-holder");
   holder.innerHTML = "";
   holder.appendChild(svg);
 
-  var lg = document.getElementById("chart-legend");
+  var lg = part("chart-legend");
   lg.innerHTML = "";
   legend.forEach(function(item){
     var wrap = document.createElement("span");
