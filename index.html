@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 16:43">
+<meta name="bb-version" content="2026-12-18 16:54">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6891,13 +6891,14 @@ document.getElementById("share-pdf-btn").addEventListener("click", function(){
 
 // ---------- share past seasons ----------
 // The same kind of picture as the stats summary, for Season over season or one finished season.
-var seasonShare = { page: null, sheet: null, opts: { seasons: true, avg: true, same: true, half: true, best: true, milestone: true, totals: true, halves: true, series: true, spread: true, shots: true, table: true } };
+var seasonShare = { page: null, sheet: null, opts: { seasons: true, avg: true, same: true, half: true, best: true, milestone: true, totals: true, halves: true, avgWeeks: true, scores: true, consistency: true, series: true, spread: true, shots: true, table: true } };
 function seasonParts(page){
   var past = pastSeasons();
   if (page !== "over"){
     var d = past.filter(function(x){ return x.l.id === page; })[0], h = seasonHalves(d);
     return [["totals", "Season totals"]].concat(h && h.a.games.length && h.b.games.length ? [["halves", "First half, second half"]] : [],
-      [["series", "Series by week"], ["spread", "Game distribution"]], d.st.shots ? [["shots", "Shot stats"]] : [], [["table", "Week by week"]]);
+      d.weeks.length > 1 ? [["avgWeeks", "Average by week"], ["scores", "Game scores by week"], ["consistency", "Consistency (high-low spread)"]] : [],
+      [["series", "Series by week"], ["spread", "Score spread"]], d.st.shots ? [["shots", "Shot stats"]] : [], [["table", "Week by week"]]);
   }
   var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past), ph = seasonHalves(prev);
   return [["seasons", "Season by season"], ["avg", "Average, week by week"]].concat(samePoint(cur, prev) ? [["same", "Same point, " + prev.label]] : [],
@@ -6931,6 +6932,29 @@ function buildSeasonSheet(page, opts){
     breaks[keep].keepTo = y;
   }
   function axis(n, X, yy){ for (var k = 1; k <= n; k += (k === 1 && n > 8 ? 4 : (n > 8 ? 5 : 1))) text(X(k), yy, k, 11, 400, MUTE, "middle"); }
+
+  // a by-week chart in the look of the Average / Scores / Consistency card: lines, or bars from zero
+  function weekChart(o){
+    var lx = P; o.key.forEach(function(k){ if (o.bars) rect(lx, y + 6, 12, 12, k[0], 2); else line(lx, y + 12, lx + 22, y + 12, k[0], 3); text(lx + 28, y + 16, k[1], 12, 400, MUTE); lx += 44 + k[1].length * 6.6; });
+    var vals = (o.refs || []).map(function(q){ return q.v; }); o.lines.forEach(function(l){ l.v.forEach(function(q){ if (isNum(q)) vals.push(q); }); });
+    var lo = o.bars ? 0 : Math.min.apply(null, vals), hi = Math.max.apply(null, vals), step = [5, 10, 20, 25, 50, 100].filter(function(q){ return (hi - lo) / q <= 5; })[0] || 100;
+    var yMin = o.bars ? 0 : Math.floor((lo - step * 0.25) / step) * step, yMax = Math.ceil((hi + step * 0.25) / step) * step;
+    var x0 = P + 34, x1 = W - P - (o.refs && o.refs.length ? 66 : 10), top = y + 32, ph = 170, band = (x1 - x0) / d.last;
+    var X = function(k){ return x0 + (k - 0.5) * band; }, Y = function(q){ return top + ph - (q - yMin) / (yMax - yMin) * ph; };
+    for (var g = yMin; g <= yMax + 0.001; g += step){ line(x0, Y(g), x1, Y(g), "#ece9df"); text(x0 - 8, Y(g) + 4, g, 11, 400, MUTE, "end"); }
+    o.lines.forEach(function(l){
+      if (o.bars){ d.weeks.forEach(function(w, i){ if (isNum(l.v[i])) rect(X(w.wk) - band * 0.36, Y(l.v[i]), band * 0.72, top + ph - Y(l.v[i]), l.c, 2); }); return; }
+      var path = "", pen = false;   // a missed game breaks the line
+      d.weeks.forEach(function(w, i){ if (!isNum(l.v[i])){ pen = false; return; } path += (pen ? "L" : "M") + X(w.wk).toFixed(1) + " " + Y(l.v[i]).toFixed(1) + " "; pen = true; });
+      out.push('<path d="' + path + '" fill="none" stroke="' + l.c + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>');
+      d.weeks.forEach(function(w, i){ if (isNum(l.v[i])) out.push('<circle cx="' + X(w.wk).toFixed(1) + '" cy="' + Y(l.v[i]).toFixed(1) + '" r="3" fill="' + l.c + '" stroke="#fff" stroke-width="1"/>'); });
+    });
+    var ly = (o.refs || []).map(function(q){ return Y(q.v) + 4; });
+    if (ly.length === 2 && Math.abs(ly[0] - ly[1]) < 13){ var up = ly[0] <= ly[1] ? 0 : 1, mid = (ly[0] + ly[1]) / 2; ly[up] = mid - 6.5; ly[1 - up] = mid + 6.5; }
+    (o.refs || []).forEach(function(q, i){ out.push('<line x1="' + x0 + '" x2="' + x1 + '" y1="' + Y(q.v).toFixed(1) + '" y2="' + Y(q.v).toFixed(1) + '" stroke="' + q.c + '" stroke-width="1.5" stroke-dasharray="5 4"/>'); text(x1 + 6, ly[i], q.t, 11, 700, q.c); });
+    axis(d.last, X, top + ph + 18); text((x0 + x1) / 2, top + ph + 34, "Week", 11, 400, MUTE, "middle");
+    y = top + ph + 40;
+  }
 
   var past = pastSeasons(), over = page === "over", cur = seasonData(currentSeasonId());
   var d = over ? cur : past.filter(function(x){ return x.l.id === page; })[0];
@@ -7001,6 +7025,24 @@ function buildSeasonSheet(page, opts){
       heading("First half, second half");
       table(["", "Average", "High game", "High series", "200 games"], [["Weeks 1–" + hv.at, hv.a], ["Weeks " + (hv.at + 1) + "–" + d.last, hv.b]].map(function(r){ return [r[0], r[1].avg.toFixed(1), r[1].highGame, r[1].highSeries, psCount(r[1].games, 200)]; }), 1);
     }
+    var gls = goalsFor(d.l.id), gA = goalAverage(gls), gS = goalSpread(gls), goalRef = gA === null ? [] : [{ v: gA, t: "goal " + fmtNum(gA), c: GREEN }];
+    if (d.weeks.length > 1){
+      if (opts.avgWeeks){
+        heading("Average by week");
+        weekChart({ key: [[BLUE, "Running average"], [GREY, "That week's average"]], refs: goalRef, lines: [{ c: GREY, v: d.weeks.map(function(w){ return w.total / w.sc.length; }) }, { c: BLUE, v: seasonRun(d).map(function(q){ return q.y; }) }] });
+      }
+      if (opts.scores){
+        heading("Game scores by week");
+        var gn = Math.max.apply(null, d.weeks.map(function(w){ return w.sc.length; })), gk = [], gl2 = [];
+        for (var gx = 0; gx < gn; gx++){ var gv = d.weeks.map(function(w){ return w.sc[gx]; }), gg = gv.filter(isNum); gk.push([gameColor(gx), "Game " + (gx + 1) + ": " + (sum(gg) / gg.length).toFixed(1) + " avg"]); gl2.unshift({ c: gameColor(gx), v: gv }); }
+        weekChart({ key: gk, refs: goalRef, lines: gl2 });
+      }
+      if (opts.consistency && st.avgSpread !== null){
+        heading("Consistency");
+        weekChart({ bars: true, key: [[BLUE, "High-low spread each week (lower is steadier)"]], refs: [{ v: st.avgSpread, t: "avg " + st.avgSpread.toFixed(1), c: INK }].concat(gS === null ? [] : [{ v: gS, t: "goal " + fmtNum(gS), c: GREEN }]),
+          lines: [{ c: BLUE, v: d.weeks.map(function(w){ return w.sc.length > 1 ? Math.max.apply(null, w.sc) - Math.min.apply(null, w.sc) : null; }) }] });
+      }
+    }
     if (opts.series){
       heading("Series by week");
       var tot = d.weeks.map(function(w){ return w.total; }), mx = Math.max.apply(null, tot), mn = Math.min.apply(null, tot), base = Math.max(0, Math.floor((mn - 50) / 50) * 50), bt = y + 26, bh = 150, bw = IW / d.last;
@@ -7009,7 +7051,7 @@ function buildSeasonSheet(page, opts){
       note((psCount(tot, 600) ? "Orange is 600 or better. " : "") + "Bars start at " + base + ". Low " + mn + ", high " + mx + ".");
     }
     if (opts.spread){
-      heading("Game distribution");
+      heading("Score spread");
       var bins = scoreBins(st.games), bmx = Math.max.apply(null, bins.map(function(x){ return x.n; })), used = bins.map(function(x){ return !!x.n; }).lastIndexOf(true), trk = IW - 180;
       bins.slice(0, used + 1).forEach(function(x){ y += 26; text(P, y, x.l, 13); rect(P + 90, y - 11, trk, 12, "#eeece2", 4); if (x.n) rect(P + 90, y - 11, Math.max(3, trk * x.n / bmx), 12, x.lo >= 200 ? "#2e8b57" : BLUE, 4); text(P + 90 + trk + 30, y, x.n || "", 13, 700, INK, "end"); text(W - P, y, x.n ? Math.round(100 * x.n / st.games.length) + "%" : "", 12, 400, MUTE, "end"); });
       note(plural(st.games.length, "game") + " · low " + low + " · high " + st.highGame);
