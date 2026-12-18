@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 17:35">
+<meta name="bb-version" content="2026-12-18 17:40">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8884,7 +8884,7 @@ var updateSeen = false;
 function checkForUpdate(){
   if (updateSeen || !APP_VERSION || !/^https?:$/.test(location.protocol) || !window.fetch) return;
   fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
-    var m = t.match(/<meta name="bb-version" content="2026-12-18 17:35"]+)"/);
+    var m = t.match(/<meta name="bb-version" content="([^"]+)"/);
     if (m && m[1] !== APP_VERSION){ updateSeen = true; document.getElementById("update-pill").classList.remove("hidden"); }
   }, function(){});
 }
