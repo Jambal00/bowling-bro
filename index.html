@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 16:24">
+<meta name="bb-version" content="2026-12-18 16:43">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -792,6 +792,25 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <p id="ss-status" style="font-size:12px;color:#444;text-align:center;margin:8px 0 0;min-height:16px;line-height:1.4;"></p>
   </div>
 </div>
+<!-- share past seasons -->
+<div id="season-share-sheet" class="hidden" style="position:fixed;inset:0;background:#f2f1ea;z-index:55;overflow:auto;">
+  <div style="max-width:420px;margin:0 auto;padding:18px 14px 30px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h1 style="font-size:22px;margin:0;">Share past seasons</h1>
+      <button id="sns-close-btn">Close</button>
+    </div>
+    <div class="card">
+      <div id="sns-what" style="font-size:14px;font-weight:600;margin-bottom:4px;"></div>
+      <div id="sns-parts" class="share-parts"></div>
+    </div>
+    <div class="card" style="padding:8px;">
+      <div id="sns-preview" style="border:1px solid #e2e0d5;border-radius:8px;overflow:hidden;background:#fff;line-height:0;"></div>
+    </div>
+    <button class="primary full" id="sns-send-btn">Share as an image</button>
+    <button class="full" id="sns-pdf-btn" style="margin-top:8px;">Save as PDF</button>
+    <p id="sns-status" style="font-size:12px;color:#444;text-align:center;margin:8px 0 0;min-height:16px;line-height:1.4;"></p>
+  </div>
+</div>
 <div id="install-sheet" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:60;display:flex;align-items:flex-end;justify-content:center;">
   <div role="dialog" aria-modal="true" aria-labelledby="install-title" style="background:#fff;width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:18px 18px 22px;">
     <h2 id="install-title" style="font-size:17px;margin:0 0 8px;">Add Bowling Bro' to your Home Screen</h2>
@@ -1277,6 +1296,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   <div id="view-season" class="hidden">
     <div class="ps-top"><button type="button" id="season-back">‹ Back</button><h1 id="season-page-title"></h1><span></span></div>
     <div id="season-body"></div>
+    <button class="full" id="season-share-btn" style="margin-bottom:8px;">Share</button>
   </div>
 
   <!-- PROFILE VIEW -->
@@ -3978,10 +3998,44 @@ function psTable(c, head, rows, foot){
   if (foot){ var fr = psAdd(psAdd(t, "tfoot"), "tr"); foot.forEach(function(x){ psAdd(fr, "td", "", x); }); }
 }
 function psDate(h){ var p = nightIso(h).split("-"); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(p[1]) - 1] + " " + Number(p[2]) + ", " + p[0]; }
+function allSeasons(every){ return seasonStats([].concat.apply([], every.map(function(x){ return x.weeks.map(function(w){ return w.it; }); }))); }
+// running average after each week
+function seasonRun(d){ var p = 0, g = 0; return d.weeks.map(function(w){ p += w.total; g += w.sc.length; return { x: w.wk, y: p / g }; }); }
+// this season against the same number of weeks into an earlier one
+function samePoint(cur, prev){
+  var then = prev.weeks.filter(function(w){ return w.wk <= cur.last; });
+  if (!then.length) return null;
+  var was = seasonStats(then.map(function(w){ return w.it; })), now = cur.st, byG = function(ws, i){ var v = ws.map(function(w){ return w.sc[i]; }).filter(isNum); return v.length ? sum(v) / v.length : null; };
+  var row = function(name, a, b, dec){
+    if (a === null || b === null) return null;
+    var f = function(v){ return dec ? v.toFixed(1) : v.toLocaleString(); }, df = Number(a.toFixed(dec ? 1 : 0)) - Number(b.toFixed(dec ? 1 : 0));
+    df = Math.round(df * 10) / 10;
+    return [name, f(a), f(b), { t: df ? (df > 0 ? "+" : "−") + f(Math.abs(df)) : "even", cls: df > 0 ? "up" : (df < 0 ? "down" : "") }];
+  };
+  var out = { met: 0, won: 0, rows: [row("Average", now.avg, was.avg, 1), row("Total pins", now.pins, was.pins), row("High game", now.highGame, was.highGame), row("High series", now.highSeries, was.highSeries),
+    row("200 games", psCount(now.games, 200), psCount(was.games, 200)), row("600 series", psCount(now.totals, 600), psCount(was.totals, 600)),
+    row("Game 1 avg", byG(cur.weeks, 0), byG(then, 0), 1), row("Game 2 avg", byG(cur.weeks, 1), byG(then, 1), 1), row("Game 3 avg", byG(cur.weeks, 2), byG(then, 2), 1)].filter(Boolean) };
+  cur.weeks.forEach(function(w){ var o = then.filter(function(x){ return x.wk === w.wk; })[0]; if (o){ out.met++; if (w.total > o.total) out.won++; } });
+  return out;
+}
+function seasonBests(every){
+  var games = [], series = [], top = function(l){ return l.sort(function(x, y){ return y.v - x.v; }).slice(0, 5); };
+  every.forEach(function(x){ x.weeks.forEach(function(w){ series.push({ v: w.total, w: w }); w.sc.forEach(function(v, i){ games.push({ v: v, w: w, g: i + 1 }); }); }); });
+  return { games: top(games), series: top(series) };
+}
+function pinMilestone(all){ var goal = (Math.floor(all.pins / 5000) + 1) * 5000; return { goal: goal, left: goal - all.pins }; }
+function scoreBins(games){
+  var bins = [{ l: "275–300", lo: 275, hi: 301 }];
+  for (var b = 250; b >= 100; b -= 25) bins.push({ l: b + "–" + (b + 24), lo: b, hi: b + 25 });
+  bins.push({ l: "Under 100", lo: 0, hi: 100 });
+  bins.forEach(function(x){ x.n = games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
+  return bins;
+}
 function psCount(list, min){ return list.filter(function(x){ return x >= min; }).length; }
 function renderSeasonPage(){
   var body = document.getElementById("season-body"), past = pastSeasons();
   body.innerHTML = "";
+  document.getElementById("season-share-btn").textContent = seasonPage === "over" ? "Share season over season" : "Share this season";
   if (seasonPage !== "over"){
     var d = past.filter(function(x){ return x.l.id === seasonPage; })[0];
     if (d){ document.getElementById("season-page-title").textContent = d.label; renderOneSeason(d); }
@@ -3990,7 +4044,7 @@ function renderSeasonPage(){
   document.getElementById("season-page-title").textContent = "Season over season";
   var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past);
   if (!prev || !cur.weeks.length) return;
-  var every = [cur].concat(past), all = seasonStats([].concat.apply([], every.map(function(x){ return x.weeks.map(function(w){ return w.it; }); })));
+  var every = [cur].concat(past), all = allSeasons(every);
 
   var c = psCard("Season by season");
   psTable(c, ["Season", "Avg", "High game", "High series", "Games"], every.map(function(x){
@@ -4003,23 +4057,11 @@ function renderSeasonPage(){
   c.appendChild(psAvgChart(cur, prev));
   psAdd(c, "p", "card-note", "Your running average after each week.");
 
-  // the same number of weeks in, this season and last
-  var then = prev.weeks.filter(function(w){ return w.wk <= cur.last; });
-  if (then.length){
-    var was = seasonStats(then.map(function(w){ return w.it; })), now = cur.st, byG = function(ws, i){ var v = ws.map(function(w){ return w.sc[i]; }).filter(isNum); return v.length ? sum(v) / v.length : null; };
+  var sp = samePoint(cur, prev);
+  if (sp){
     c = psCard("Same point, " + prev.label);
-    var row = function(name, a, b, dec){
-      if (a === null || b === null) return null;
-      var f = function(v){ return dec ? v.toFixed(1) : v.toLocaleString(); }, df = Number(a.toFixed(dec ? 1 : 0)) - Number(b.toFixed(dec ? 1 : 0));
-      df = Math.round(df * 10) / 10;
-      return [name, f(a), f(b), { t: df ? (df > 0 ? "+" : "−") + f(Math.abs(df)) : "even", cls: df > 0 ? "up" : (df < 0 ? "down" : "") }];
-    };
-    psTable(c, ["After " + plural(cur.last, "week"), "Now", "Then", "Change"], [row("Average", now.avg, was.avg, 1), row("Total pins", now.pins, was.pins), row("High game", now.highGame, was.highGame), row("High series", now.highSeries, was.highSeries),
-      row("200 games", psCount(now.games, 200), psCount(was.games, 200)), row("600 series", psCount(now.totals, 600), psCount(was.totals, 600)),
-      row("Game 1 avg", byG(cur.weeks, 0), byG(then, 0), 1), row("Game 2 avg", byG(cur.weeks, 1), byG(then, 1), 1), row("Game 3 avg", byG(cur.weeks, 2), byG(then, 2), 1)].filter(Boolean));
-    var met = 0, won = 0;
-    cur.weeks.forEach(function(w){ var o = then.filter(function(x){ return x.wk === w.wk; })[0]; if (o){ met++; if (w.total > o.total) won++; } });
-    if (met) psAdd(c, "p", "card-note", "You beat the same week's series " + won + " of " + plural(met, "time") + ".");
+    psTable(c, ["After " + plural(cur.last, "week"), "Now", "Then", "Change"], sp.rows);
+    if (sp.met) psAdd(c, "p", "card-note", "You beat the same week's series " + sp.won + " of " + plural(sp.met, "time") + ".");
   }
 
   var h = seasonHalves(prev), hc = seasonHalves(cur);
@@ -4029,16 +4071,15 @@ function renderSeasonPage(){
       + (hc && hc.b.games.length ? "This season: " + hc.a.avg.toFixed(1) + " in the first half, " + hc.b.avg.toFixed(1) + " since." : "So " + h.b.avg.toFixed(1) + " is the number to beat in the second half.")).style.marginTop = "0";
   }
 
-  var games = [], series = [];
-  every.forEach(function(x){ x.weeks.forEach(function(w){ series.push({ v: w.total, w: w }); w.sc.forEach(function(v, i){ games.push({ v: v, w: w, g: i + 1 }); }); }); });
-  [["Best games", games], ["Best series", series]].forEach(function(b){
+  var best = seasonBests(every);
+  [["Best games", best.games], ["Best series", best.series]].forEach(function(b){
     c = psCard(b[0]);
-    b[1].sort(function(x, y){ return y.v - x.v; }).slice(0, 5).forEach(function(x){
+    b[1].forEach(function(x){
       var r = psAdd(c, "div", "ps-best"); psAdd(r, "b", "", x.v); psAdd(r, "span", "", "Week " + x.w.wk + (x.g ? ", game " + x.g : "")); psAdd(r, "small", "", psDate(x.w.it.h));
     });
   });
 
-  var goal = (Math.floor(all.pins / 5000) + 1) * 5000, left = goal - all.pins, n = Math.max(1, Math.round(left / (cur.st.pins / cur.weeks.length)));
+  var m = pinMilestone(all), goal = m.goal, left = m.left, n = Math.max(1, Math.round(left / (cur.st.pins / cur.weeks.length)));
   c = psCard("Next milestone");
   psAdd(c, "div", "stat-lg", goal.toLocaleString() + " pins");
   var bar = psAdd(c, "div", "hbar"); bar.setAttribute("aria-hidden", "true");
@@ -4046,8 +4087,7 @@ function renderSeasonPage(){
   psAdd(c, "p", "card-note", "You're at " + all.pins.toLocaleString() + ", with " + left.toLocaleString() + " to go. About " + plural(n, "league night") + " at this season's average.");
 }
 function psAvgChart(cur, prev){
-  var run = function(d){ var p = 0, g = 0; return d.weeks.map(function(w){ p += w.total; g += w.sc.length; return { x: w.wk, y: p / g }; }); };
-  var a = run(cur), b = run(prev), v = a.concat(b).map(function(q){ return q.y; }), lo = Math.floor(Math.min.apply(null, v) / 10) * 10, hi = Math.ceil(Math.max.apply(null, v) / 10) * 10;
+  var a = seasonRun(cur), b = seasonRun(prev), v = a.concat(b).map(function(q){ return q.y; }), lo = Math.floor(Math.min.apply(null, v) / 10) * 10, hi = Math.ceil(Math.max.apply(null, v) / 10) * 10;
   if (hi - lo < 20) hi = lo + 20;
   var n = Math.max(2, cur.last, prev.last), X = function(w){ return 30 + (w - 1) * 296 / (n - 1); }, Y = function(y){ return 10 + (hi - y) * 160 / (hi - lo); };
   var end = function(q){ return q[q.length - 1]; }, A = end(a), B = end(b);
@@ -4096,10 +4136,7 @@ function renderOneSeason(d){
   var low = d.weeks.reduce(function(m, w){ return w.total < m.total ? w : m; });
   psAdd(c, "p", "card-note", "Highlighted weeks are 600 or better. Bars start at " + lo + " so the differences show. Low was " + low.total + ", in Week " + low.wk + ".");
   c = psCard("Your score spread");
-  var bins = [{ l: "275–300", lo: 275, hi: 301 }];
-  for (var b = 250; b >= 100; b -= 25) bins.push({ l: b + "–" + (b + 24), lo: b, hi: b + 25 });
-  bins.push({ l: "Under 100", lo: 0, hi: 100 });
-  bins.forEach(function(x){ x.n = st.games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
+  var bins = scoreBins(st.games);
   var mx = Math.max.apply(null, bins.map(function(x){ return x.n; }));
   bins.forEach(function(x){ var r = psAdd(c, "div", "hbar sp-row"); psAdd(r, "span", "lab", x.l); psAdd(psAdd(r, "span", "trk"), "span", "fill" + (x.lo >= 200 ? " low" : "")).style.width = Math.round(100 * x.n / mx) + "%"; psAdd(r, "b", "", x.n || ""); });
   if (st.shots){
@@ -6846,6 +6883,173 @@ document.getElementById("share-pdf-btn").addEventListener("click", function(){
   if (!currentSheet) return;
   shareSheetPdf(currentSheet, "bowling-bro-stats.pdf", "Bowling stats", document.getElementById("share-status"));
 });
+
+// ---------- share past seasons ----------
+// The same kind of picture as the stats summary, for Season over season or one finished season.
+var seasonShare = { page: null, sheet: null, opts: { seasons: true, avg: true, same: true, half: true, best: true, milestone: true, totals: true, halves: true, series: true, spread: true, shots: true, table: true } };
+function seasonParts(page){
+  var past = pastSeasons();
+  if (page !== "over"){
+    var d = past.filter(function(x){ return x.l.id === page; })[0], h = seasonHalves(d);
+    return [["totals", "Season totals"]].concat(h && h.a.games.length && h.b.games.length ? [["halves", "First half, second half"]] : [],
+      [["series", "Series by week"], ["spread", "Game distribution"]], d.st.shots ? [["shots", "Shot stats"]] : [], [["table", "Week by week"]]);
+  }
+  var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past), ph = seasonHalves(prev);
+  return [["seasons", "Season by season"], ["avg", "Average, week by week"]].concat(samePoint(cur, prev) ? [["same", "Same point, " + prev.label]] : [],
+    ph && ph.a.games.length && ph.b.games.length ? [["half", "The second half"]] : [], [["best", "Best games and series"], ["milestone", "Next milestone"]]);
+}
+function buildSeasonSheet(page, opts){
+  var W = 800, P = 40, IW = W - 2 * P, y = 0, out = [], breaks = [];
+  var INK = "#1a1a1a", MUTE = "#6b6b6b", RULE = "#e2e0d5", BLUE = "#2f6fed", GREY = "#8f8c80", GREEN = "#1d7a46", RED = "#c0392b", ORANGE = "#e8833a";
+  function brk(head){ breaks.push({ y: y, head: head || null }); }
+  function esc(t){ return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function text(x, yy, t, size, weight, fill, anchor){ out.push('<text x="' + x + '" y="' + yy + '" font-size="' + size + '" font-weight="' + (weight || 400) + '" fill="' + (fill || INK) + '" text-anchor="' + (anchor || "start") + '">' + esc(t) + '</text>'); }
+  function rect(x, yy, w, h, fill, rx){ out.push('<rect x="' + x + '" y="' + yy + '" width="' + Math.max(0, w) + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + fill + '"/>'); }
+  function line(x1, y1, x2, y2, stroke, w){ out.push('<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + stroke + '" stroke-width="' + (w || 1) + '"/>'); }
+  function heading(t){ brk(); y += 30; text(P, y, t.toUpperCase(), 13, 700, MUTE); y += 8; line(P, y, W - P, y, RULE); y += 6; }
+  function note(t){ y += 22; text(P, y, t, 13, 400, MUTE); y += 4; }
+  function tiles(list, cols){
+    var cw = IW / cols;
+    list.forEach(function(tl, i){ var cx = P + (i % cols) * cw + cw / 2, cy = y + Math.floor(i / cols) * 74; text(cx, cy + 18, tl[0], 13, 400, MUTE, "middle"); text(cx, cy + 46, tl[1], 26, 700, INK, "middle"); if (tl[2]) text(cx, cy + 63, tl[2], 12, 400, MUTE, "middle"); });
+    y += Math.ceil(list.length / cols) * 74;
+  }
+  // a table in the stats summary's style; the first column is wider, the bold one is the one that matters most
+  function table(heads, rows, bold, boldLast){
+    var keep = breaks.length - 1, cw = IW / (heads.length + 0.6), X = function(i){ return i ? P + cw * 1.6 + (i - 1) * cw + cw / 2 : P + 10; };
+    y += 4; var th = { y0: y, y1: y + 26 }; rect(P, y, IW, 26, "#fde9b4", 4);
+    heads.forEach(function(c, i){ text(X(i), y + 18, c, 12, 700, INK, i ? "middle" : "start"); }); y += 26;
+    rows.forEach(function(r, ri){
+      if (ri) brk(th);
+      r.forEach(function(c, i){ var o = c && typeof c === "object" ? c : { t: c }; text(X(i), y + 18, o.t, 13, i === bold || i === 0 || (boldLast && ri === rows.length - 1) || o.cls ? 700 : 400, o.cls === "up" ? GREEN : (o.cls === "down" ? RED : INK), i ? "middle" : "start"); });
+      y += 26; line(P, y, W - P, y, "#f1efe6");
+    });
+    breaks[keep].keepTo = y;
+  }
+  function axis(n, X, yy){ for (var k = 1; k <= n; k += (k === 1 && n > 8 ? 4 : (n > 8 ? 5 : 1))) text(X(k), yy, k, 11, 400, MUTE, "middle"); }
+
+  var past = pastSeasons(), over = page === "over", cur = seasonData(currentSeasonId());
+  var d = over ? cur : past.filter(function(x){ return x.l.id === page; })[0];
+  var today = new Date();
+  rect(0, 0, W, 96, BLUE);
+  text(P, 42, profile.name || "Bowling stats", 28, 700, "#fff");
+  text(P, 70, [d.l.center || profile.homeCenter, d.l.name + (over ? "" : " · " + d.label), d.l.team].filter(Boolean).join(" · "), 15, 400, "#dbe6ff");
+  text(W - P, 42, "Bowling Bro'", 15, 700, "#fff", "end");
+  text(W - P, 70, "As of " + (today.getMonth() + 1) + "/" + today.getDate() + "/" + today.getFullYear(), 13, 400, "#dbe6ff", "end");
+  y = 130; text(P, y, over ? "Season over season" : d.label + " season", 22, 700);
+
+  if (over){
+    var prev = priorSeason(cur, past), every = [cur].concat(past), all = allSeasons(every);
+    if (opts.seasons){
+      heading("Season by season");
+      table(["Season", "Average", "High game", "High series", "Games"], every.map(function(x){ return [psName(x, past), x.st.avg.toFixed(1), x.st.highGame, x.st.highSeries, x.st.games.length]; })
+        .concat([["All", all.avg.toFixed(1), all.highGame, all.highSeries, all.games.length]]), 1, true);
+    }
+    if (opts.avg){
+      heading("Average, week by week");
+      var a = seasonRun(cur), b = seasonRun(prev), A = a[a.length - 1], B = b[b.length - 1];
+      var v = a.concat(b).map(function(q){ return q.y; }), lo = Math.floor(Math.min.apply(null, v) / 10) * 10, hi = Math.max(lo + 20, Math.ceil(Math.max.apply(null, v) / 10) * 10);
+      line(P, y + 12, P + 22, y + 12, BLUE, 3); text(P + 28, y + 16, cur.label + ": " + A.y.toFixed(1) + " after Week " + A.x, 12, 400, MUTE);
+      line(P + 240, y + 12, P + 262, y + 12, GREY, 3); text(P + 268, y + 16, prev.label + ": " + B.y.toFixed(1) + " after Week " + B.x, 12, 400, MUTE);
+      var n = Math.max(2, cur.last, prev.last), top = y + 34, ph = 180, x0 = P + 34, X = function(w){ return x0 + (w - 1) * (W - P - 10 - x0) / (n - 1); }, Y = function(q){ return top + (hi - q) * ph / (hi - lo); };
+      for (var g = lo; g <= hi; g += (hi - lo > 50 ? 20 : 10)){ line(x0, Y(g), W - P - 10, Y(g), "#ece9df"); text(x0 - 8, Y(g) + 4, g, 11, 400, MUTE, "end"); }
+      axis(n, X, top + ph + 18); text((x0 + W - P - 10) / 2, top + ph + 34, "Week", 11, 400, MUTE, "middle");
+      [[b, GREY, 2.5], [a, BLUE, 3.5]].forEach(function(s){
+        out.push('<polyline fill="none" stroke="' + s[1] + '" stroke-width="' + s[2] + '" stroke-linejoin="round" stroke-linecap="round" points="' + s[0].map(function(q){ return X(q.x).toFixed(1) + "," + Y(q.y).toFixed(1); }).join(" ") + '"/>');
+        var e = s[0][s[0].length - 1]; out.push('<circle cx="' + X(e.x).toFixed(1) + '" cy="' + Y(e.y).toFixed(1) + '" r="5" fill="' + s[1] + '"/>');
+      });
+      y = top + ph + 40;
+    }
+    var sp = samePoint(cur, prev);
+    if (opts.same && sp){
+      heading("After " + plural(cur.last, "week") + ", " + cur.label + " and " + prev.label);
+      table(["", cur.label, prev.label, "Change"], sp.rows, 1);
+      if (sp.met) note("Beat the same week's series " + sp.won + " of " + plural(sp.met, "time") + ".");
+    }
+    var h = seasonHalves(prev), hc = seasonHalves(cur);
+    if (opts.half && h && h.a.games.length && h.b.games.length){
+      heading("The second half");
+      note(prev.label + ": " + h.a.avg.toFixed(1) + " average through Week " + h.at + ", " + h.b.avg.toFixed(1) + " after that.");
+      if (hc && hc.b.games.length) note(cur.label + ": " + hc.a.avg.toFixed(1) + " in the first half, " + hc.b.avg.toFixed(1) + " since.");
+    }
+    if (opts.best){
+      heading("Best games and series");
+      var best = seasonBests(every), colW = (IW - 40) / 2, y0 = y;
+      [["Games", best.games], ["Series", best.series]].forEach(function(b2, ci){
+        var x = P + ci * (colW + 40), yy = y0 + 20; text(x, yy, b2[0], 14, 700);
+        b2[1].forEach(function(r){ yy += 28; text(x, yy, r.v, 16, 700); text(x + 46, yy, "Week " + r.w.wk + (r.g ? ", game " + r.g : ""), 13, 400); text(x + colW, yy, psDate(r.w.it.h), 12, 400, MUTE, "end"); line(x, yy + 9, x + colW, yy + 9, "#f1efe6"); });
+        y = Math.max(y, yy + 12);
+      });
+    }
+    if (opts.milestone){
+      var m = pinMilestone(all);
+      heading("Next milestone");
+      y += 26; text(P, y, m.goal.toLocaleString() + " pins", 20, 700); text(W - P, y, all.pins.toLocaleString() + " so far · " + m.left.toLocaleString() + " to go", 13, 400, MUTE, "end");
+      y += 12; rect(P, y, IW, 10, "#eeece2", 5); rect(P, y, IW * all.pins / m.goal, 10, BLUE, 5); y += 14;
+    }
+  } else {
+    var st = d.st, hv = seasonHalves(d), low = Math.min.apply(null, st.games);
+    if (opts.totals){
+      heading("Season totals");
+      tiles([["Average", st.avg.toFixed(1)], ["High game", st.highGame], ["High series", st.highSeries], ["Total pins", st.pins.toLocaleString()], ["Games", st.games.length], ["League nights", d.weeks.length], ["200 games", psCount(st.games, 200)], ["600 series", psCount(st.totals, 600)]], 4);
+    }
+    if (opts.halves && hv && hv.a.games.length && hv.b.games.length){
+      heading("First half, second half");
+      table(["", "Average", "High game", "High series", "200 games"], [["Weeks 1–" + hv.at, hv.a], ["Weeks " + (hv.at + 1) + "–" + d.last, hv.b]].map(function(r){ return [r[0], r[1].avg.toFixed(1), r[1].highGame, r[1].highSeries, psCount(r[1].games, 200)]; }), 1);
+    }
+    if (opts.series){
+      heading("Series by week");
+      var tot = d.weeks.map(function(w){ return w.total; }), mx = Math.max.apply(null, tot), mn = Math.min.apply(null, tot), base = Math.max(0, Math.floor((mn - 50) / 50) * 50), bt = y + 26, bh = 150, bw = IW / d.last;
+      d.weeks.forEach(function(w){ var ht = Math.max(2, (w.total - base) / ((mx - base) || 1) * bh), bx = P + (w.wk - 1) * bw; rect(bx + bw * 0.12, bt + bh - ht, bw * 0.76, ht, w.total >= 600 ? ORANGE : BLUE, 2); if (w.total >= 600) text(bx + bw / 2, bt + bh - ht - 5, w.total, 11, 700, INK, "middle"); });
+      axis(d.last, function(k){ return P + (k - 0.5) * bw; }, bt + bh + 16); y = bt + bh + 18;
+      note((psCount(tot, 600) ? "Orange is 600 or better. " : "") + "Bars start at " + base + ". Low " + mn + ", high " + mx + ".");
+    }
+    if (opts.spread){
+      heading("Game distribution");
+      var bins = scoreBins(st.games), bmx = Math.max.apply(null, bins.map(function(x){ return x.n; })), used = bins.map(function(x){ return !!x.n; }).lastIndexOf(true), trk = IW - 180;
+      bins.slice(0, used + 1).forEach(function(x){ y += 26; text(P, y, x.l, 13); rect(P + 90, y - 11, trk, 12, "#eeece2", 4); if (x.n) rect(P + 90, y - 11, Math.max(3, trk * x.n / bmx), 12, x.lo >= 200 ? "#2e8b57" : BLUE, 4); text(P + 90 + trk + 30, y, x.n || "", 13, 700, INK, "end"); text(W - P, y, x.n ? Math.round(100 * x.n / st.games.length) + "%" : "", 12, 400, MUTE, "end"); });
+      note(plural(st.games.length, "game") + " · low " + low + " · high " + st.highGame);
+    }
+    if (opts.shots && st.shots){
+      heading("Shot stats"); var s = st.shots;
+      tiles([["Strike %", pctText(s.strikes, s.firstBalls), s.strikes + " of " + s.firstBalls], ["Spare %", pctText(s.spares, s.spareOpportunities), s.spares + " of " + s.spareOpportunities], ["Single-pin %", pctText(s.singlePinMade, s.singlePinOpportunities), s.singlePinMade + " of " + s.singlePinOpportunities], ["Open frames", (s.opens / st.shotGames).toFixed(1), "per game"]], 4);
+    }
+    if (opts.table){
+      heading("Week by week");
+      var mg = Math.max.apply(null, d.weeks.map(function(w){ return w.sc.length; })), heads = ["Week"], run = seasonRun(d);
+      for (var gi = 1; gi <= mg; gi++) heads.push("Game " + gi);
+      table(heads.concat("Series", "Running avg"), d.weeks.map(function(w, wi){ var r = [w.wk + " · " + String(w.it.h.date || "").replace(/\/\d{4}$/, "")]; for (var i = 0; i < mg; i++) r.push(isNum(w.sc[i]) ? w.sc[i] : ""); return r.concat(w.total, run[wi].y.toFixed(1)); }), mg + 1);
+    }
+    if (d.l.note){ brk(); note(d.l.note); }
+  }
+  brk(); y += 40; text(P, y, "Made with Bowling Bro'", 11, 400, MUTE); y += 24;
+  var H = Math.ceil(y);
+  return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif"><rect width="' + W + '" height="' + H + '" fill="#ffffff"/>' + out.join("") + '</svg>', width: W, height: H, breaks: breaks };
+}
+function renderSeasonShare(){
+  var box = document.getElementById("sns-parts"); box.innerHTML = "";
+  seasonParts(seasonShare.page).forEach(function(pt){
+    var l = psAdd(box, "label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !!seasonShare.opts[pt[0]];
+    cb.addEventListener("change", function(){ seasonShare.opts[pt[0]] = cb.checked; renderSeasonShare(); });
+    l.appendChild(cb); l.appendChild(document.createTextNode(pt[1]));
+  });
+  seasonShare.sheet = buildSeasonSheet(seasonShare.page, seasonShare.opts);
+  var prev = document.getElementById("sns-preview"), img = document.createElement("img"); prev.innerHTML = "";
+  img.alt = "Preview of what you're sharing"; img.style.cssText = "width:100%;height:auto;display:block;"; img.src = sheetDataUrl(seasonShare.sheet);
+  prev.appendChild(img);
+  document.getElementById("sns-status").textContent = "";
+}
+function openSeasonShare(page){
+  seasonShare.page = page;
+  document.getElementById("sns-what").textContent = page === "over" ? "Season over season" : seasonLabel(leagueById(page)) + " season";
+  renderSeasonShare();
+  var el = document.getElementById("season-share-sheet"); el.classList.remove("hidden"); el.scrollTop = 0;
+}
+function seasonShareName(){ return "bowling-bro-" + (seasonShare.page === "over" ? "season-over-season" : seasonLabel(leagueById(seasonShare.page)).replace(/[^A-Za-z0-9]+/g, "-")); }
+document.getElementById("season-share-btn").addEventListener("click", function(){ openSeasonShare(seasonPage); });
+document.getElementById("sns-close-btn").addEventListener("click", function(){ document.getElementById("season-share-sheet").classList.add("hidden"); });
+document.getElementById("sns-send-btn").addEventListener("click", function(){ shareSheetImage(seasonShare.sheet, seasonShareName() + ".png", "Bowling seasons", document.getElementById("sns-status")); });
+document.getElementById("sns-pdf-btn").addEventListener("click", function(){ shareSheetPdf(seasonShare.sheet, seasonShareName() + ".pdf", "Bowling seasons", document.getElementById("sns-status")); });
 
 // ---------- share one session ----------
 // One picture of a single night or practice session, whichever way it was scored. Every session
