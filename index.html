@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 17:04">
+<meta name="bb-version" content="2026-12-18 17:35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2215,7 +2215,7 @@ function countSplitOpportunity(f, ballIdx, stats){
   // tapped games know the pins left standing; games read from a photo carry the scoreboard's
   // split marker (the first-ball count shown in red) instead
   var standing = f._pinSets && f._pinSets[ballIdx];
-  if (standing ? isSplitLeave(standing) : (f.splitBalls && f.splitBalls.indexOf(ballIdx) !== -1)) stats.splitsLeft++;
+  if (standing ? isSplitLeave(standing) : (f.splitBalls && f.splitBalls.indexOf(ballIdx) !== -1 && f.balls[ballIdx].knocked !== 9)) stats.splitsLeft++;
 }
 // first/second = pins knocked by the leave ball and the spare ball; leaveIdx = which ball made the leave
 function evalSpareChance(first, second, f, leaveIdx, stats, countsAsOpen){
@@ -6150,7 +6150,7 @@ function renderStatsExtras(items){
       var x = conv[r[0]]; if (!x) return; var tr = add(tb, "tr");
       add(tr, "td", "", r[1]); add(tr, "td", "", x[0] + " of " + x[1]); add(tr, "td", x[1] >= 5 && x[0] / x[1] >= 0.7 ? "good" : (x[1] >= 5 && x[0] / x[1] < 0.4 ? "bad" : ""), pct(x[0], x[1]));
     });
-    if (spl[1]){ var tr2 = add(tb, "tr"); add(tr2, "td", "", "Splits"); add(tr2, "td", "", spl[0] + " of " + spl[1]); add(tr2, "td", "", pct(spl[0], spl[1])); }
+    if (spl[1]){ var tr2 = add(tb, "tr"); add(tr2, "td", "", "Splits"); add(tr2, "td", "", spl[0] + " of " + spl[1]); add(tr2, "td", "", pct(spl[0], spl[1])); add(sc, "p", "card-note", "Splits have their own row. They aren't counted in the rows above."); }
     add(sc, "div", "rec-sub", "Strike % by frame");
     var vb2 = add(sc, "div", "vbars"), lowF = pcs.lowF;
     byFrame.forEach(function(x, i){ var p = x[1] ? x[0] / x[1] : 0, col = add(vb2, "div"); col.style.height = "120px"; add(col, "span", "", Math.round(100 * p)); var bar = add(col, "i", i === lowF ? "hi" : ""); bar.style.height = Math.round(90 * p) + "px"; add(col, "span", "", i + 1); });
@@ -6194,7 +6194,8 @@ function renderStatsExtras(items){
 }
 // Shot stats by pin count, from nights scored frame by frame or from photos: what the first ball
 // leaves, spares by what was left, splits, and strike % frame by frame. Used by Your Stats and the
-// shareable summary, so the two always agree.
+// shareable summary, so the two always agree. A split counts only as a split: it isn't also a missed
+// (or made) 8 or 7, so the spare rows and the advice are about leaves that can be picked up.
 function pinCountStats(items){
   var fb = {}, conv = {}, byFrame = [], fbN = 0, spl = [0, 0], fgames = 0;
   items.forEach(function(it){ (it.h.games || []).forEach(function(g){
@@ -6204,22 +6205,25 @@ function pinCountStats(items){
       if (!kn.length || kn[0] === null) return;
       // every ball at a full rack counts as a first ball, the 10th's fill balls included, the same way
       // the Strike % tile counts them (so the two never disagree)
-      var tries = [kn.slice(0, 2)];
+      var tries = [kn.slice(0, 2)], at = [0];   // at: which ball of the frame each try starts with
       if (fi === 9){
         if (kn[0] === 10){
-          tries = [[10]];
+          tries = [[10]]; at = [0, 1, 2];
           if (isNum(kn[1])){
             if (kn[1] === 10){ tries.push([10]); if (isNum(kn[2])) tries.push([kn[2]]); }
             else tries.push(isNum(kn[2]) ? [kn[1], kn[2]] : [kn[1]]);
           }
-        } else if (isNum(kn[1]) && kn[0] + kn[1] === 10 && isNum(kn[2])) tries.push([kn[2]]);
+        } else if (isNum(kn[1]) && kn[0] + kn[1] === 10 && isNum(kn[2])){ tries.push([kn[2]]); at = [0, 2]; }
       }
       tries.forEach(function(t, ti){
         var c0 = t[0]; fb[c0] = (fb[c0] || 0) + 1; fbN++;
         if (ti === 0){ byFrame[fi] = byFrame[fi] || [0, 0]; byFrame[fi][1]++; if (c0 === 10) byFrame[fi][0]++; }
         if (c0 < 10 && isNum(t[1])){
-          var k = c0 >= 7 ? c0 : 6; conv[k] = conv[k] || [0, 0]; conv[k][1]++; if (c0 + t[1] === 10) conv[k][0]++;
-          if (ti === 0 && (f.splitBalls || []).indexOf(0) >= 0){ spl[1]++; if (c0 + t[1] === 10) spl[0]++; }
+          // the same test as the Split % tile: the pins left when they're known, else the scoreboard's mark
+          // (one pin left is never a split, so a mark on a 9 is a misread photo)
+          var left = f._pinSets && f._pinSets[at[ti]], k = c0 >= 7 ? c0 : 6;
+          var row = (left ? isSplitLeave(left) : c0 < 9 && (f.splitBalls || []).indexOf(at[ti]) >= 0) ? spl : (conv[k] = conv[k] || [0, 0]);
+          row[1]++; if (c0 + t[1] === 10) row[0]++;
         }
       });
     });
@@ -6237,7 +6241,7 @@ function pcLeaveCount(pc, test){ return Object.keys(pc.fb).filter(function(k){ r
 function pcWorkOn(pc){
   if (!pc.pick) return "";
   var x = pc.pick.x, pc2 = function(a, b){ return b ? Math.round(100 * a / b) + "%" : "\u2014"; };
-  return "What to work on: your " + pc.pick.k + "-count spares. You're making " + pc2(x[0], x[1]) + ", and they come up " + (x[1] / pc.fgames).toFixed(1) + " times a game. Making them at your single-pin rate (" + Math.round(100 * pc.ref) + "%) would be worth about " + Math.max(1, Math.round(pc.pick.gain * 10 / pc.fgames)) + " pins a game.";
+  return "What to work on: your " + pc.pick.k + "-count spares" + (pc.spl[1] ? ", splits aside" : "") + ". You're making " + pc2(x[0], x[1]) + ", and they come up " + (x[1] / pc.fgames).toFixed(1) + " times a game. Making them at your single-pin rate (" + Math.round(100 * pc.ref) + "%) would be worth about " + Math.max(1, Math.round(pc.pick.gain * 10 / pc.fgames)) + " pins a game.";
 }
 function renderSeason(items){
   var s = seasonStats(items);
@@ -6385,7 +6389,7 @@ function drawLeavesSection(D, pcs){
   var heading = sync(D.heading), brk = sync(D.brk);
   var INK = "#1a1a1a", MUTE = "#6b6b6b", RULE = "#e2e0d5", BLUE = "#2f6fed", GREEN = "#1d7a46";
   heading("Leaves and spare pickups");
-  y += 14; text(P, y, "From " + plural(pcs.fgames, "game") + " scored by photo or frame. Counts of pins, not which pins.", 12, 400, MUTE);
+  y += 14; text(P, y, "From " + plural(pcs.fgames, "game") + " scored by photo or frame. Counts of pins, not which pins." + (pcs.spl[1] ? " Splits are counted only in their own row." : ""), 12, 400, MUTE);
   var colW = (IW - 32) / 2, lx = P, rx = P + colW + 32, top0 = y + 10;
   // left: what the first ball leaves
   var ly = top0 + 20; text(lx, ly, "What your first ball leaves", 14, 700);
@@ -8880,7 +8884,7 @@ var updateSeen = false;
 function checkForUpdate(){
   if (updateSeen || !APP_VERSION || !/^https?:$/.test(location.protocol) || !window.fetch) return;
   fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
-    var m = t.match(/<meta name="bb-version" content="([^"]+)"/);
+    var m = t.match(/<meta name="bb-version" content="2026-12-18 17:35"]+)"/);
     if (m && m[1] !== APP_VERSION){ updateSeen = true; document.getElementById("update-pill").classList.remove("hidden"); }
   }, function(){});
 }
