@@ -8,11 +8,44 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 17:40">
+<meta name="bb-version" content="2026-12-18 17:53">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Bowling Bro' — Live Tracker</title>
+<!-- Safety net: its own script, so a mistake in the app's code can't stop it. If the app hasn't started
+     (window.__bbStarted, set as the last step of init) it offers a reload that skips the saved copy,
+     and keeps looking for a newer release. Keep it separate, small and free of anything from the app. -->
+<script>
+(function(){
+  var bar = null, newer = false, mine = (document.querySelector('meta[name="bb-version"]') || {}).content || "";
+  function look(){
+    if (window.__bbStarted || newer || !window.fetch || !/^https?:$/.test(location.protocol)) return;
+    fetch(location.pathname + "?vcheck=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
+      var m = t.match(/name="bb-version" content="([^"]+)"/);
+      if (m && m[1] !== mine){ newer = true; show(); }
+    })["catch"](function(){});
+  }
+  function show(){
+    if (window.__bbStarted || !document.body) return;
+    if (!bar){
+      bar = document.createElement("button"); bar.type = "button"; bar.id = "start-help";
+      bar.style.cssText = "position:fixed;z-index:9999;left:16px;right:16px;bottom:24px;margin:0 auto;max-width:420px;width:auto;padding:16px;border:0;border-radius:14px;background:#1a1a1a;color:#fff;font:600 16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer;";
+      bar.onclick = function(){ location.replace(location.pathname + "?v=" + Date.now() + location.hash); };
+      document.body.appendChild(bar);
+    }
+    bar.textContent = newer ? "A new version is ready. Tap to load it." : "Bowling Bro' didn't load. Tap to reload.";
+  }
+  function check(){
+    if (window.__bbStarted){ if (bar){ bar.parentNode.removeChild(bar); bar = null; } return; }
+    show(); look(); setTimeout(check, 20000);
+  }
+  window.addEventListener("load", function(){ setTimeout(check, 1500); });
+  setTimeout(check, 20000);   // the page itself is stuck loading
+  document.addEventListener("visibilitychange", function(){ if (bar && document.visibilityState === "visible") check(); });
+  document.addEventListener("bb-started", check);
+})();
+</script>
 <style>
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -8933,6 +8966,9 @@ if (nightActive()){
   // the app opens on Home; a night in progress resumes instead (handled above)
   goToView("home");
 }
+// tells the safety net at the top of the page that the app started; keep this the last step of init
+window.__bbStarted = true;
+document.dispatchEvent(new Event("bb-started"));
 function isFrameDone(f, idx){
   var nums = frameNumeric(f);
   if (idx<9) return nums.length===2 || (nums.length===1 && nums[0]===10);
