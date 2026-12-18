@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-16 12:41">
+<meta name="bb-version" content="2026-12-18 16:24">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -507,6 +507,25 @@ body:not(.on-home) .preset-chip.selected, body:not(.on-home) .chart-range button
 body:not(.on-home) #view-history > .row { background: var(--seg, var(--chrome, rgba(255,255,255,0.14))); border-radius: 12px; padding: 4px; gap: 4px !important; }
 body:not(.on-home) #view-history > .row button { background: transparent; border-color: transparent; color: var(--page-ink); font-weight: 600; }
 body:not(.on-home) #view-history > .row button.primary { background: var(--nav); color: var(--nav-ink); }
+/* past seasons */
+.ps-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.ps-row + .ps-row { border-top: 1px solid #ece9df; }
+.ps-row span { flex: 1; } .ps-row small { font-size: 13px; font-weight: 400; color: #5b5b5b; } .ps-row i { font-style: normal; font-size: 18px; color: #5b5b5b; }
+.ps-top { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 8px; }
+.ps-top h1 { font-size: 18px; margin: 0; color: var(--page-ink, #1a1a1a); } .ps-top span { width: 64px; }
+.ps-top button { width: 64px; min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; font-size: 15px; font-weight: 600; color: var(--page-ink, #1a1a1a); }
+.ps-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+.ps-stats label { margin: 0; }
+.ps-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ps-table th, .ps-table td { text-align: right; padding: 9px 2px; border-bottom: 1px solid #ece9df; color: #1a1a1a; font-weight: 400; }
+.ps-table thead th { font-size: 12px; font-weight: 600; color: #5b5b5b; vertical-align: bottom; }
+.ps-table tr > :first-child { text-align: left; } .ps-table tbody th { font-weight: 600; } .ps-table td.b, .ps-table tfoot td { font-weight: 700; }
+.ps-table tbody:last-child tr:last-child > *, .ps-table tfoot td { border-bottom: 0; }
+.ps-table .up { color: #1d7a46; font-weight: 700; } .ps-table .down { color: #b3261e; font-weight: 700; }
+.ps-table button { border: 0; background: transparent; padding: 0; min-height: 28px; font: inherit; color: #1d4fc4; text-decoration: underline; }
+.ps-best { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 14px; color: #1a1a1a; } .ps-best + .ps-best { border-top: 1px solid #ece9df; }
+.ps-best b { width: 44px; font-size: 18px; } .ps-best span { flex: 1; } .ps-best small { font-size: 13px; color: #5b5b5b; }
+.ps-info { background: #e9eefb; color: #23375f; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; margin-bottom: 12px; }
 /* leagues: chips for two, a picker and a sheet for three or more */
 .lg-chips { display: flex; gap: 4px; overflow-x: auto; background: var(--seg, var(--chrome, rgba(255,255,255,0.55))); border-radius: 12px; padding: 4px; margin: 0 0 12px; scrollbar-width: none; }
 .lg-chips::-webkit-scrollbar { display: none; }
@@ -1247,10 +1266,17 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <div id="history-list"></div>
     </div>
 
+    <div class="card hidden" id="past-seasons-card"></div>
     <button class="primary full hidden" id="export-csv-btn" style="margin-bottom:8px;">Export all series as CSV</button>
     <p id="csv-status" style="font-size:12px;color:#6b6b6b;text-align:center;margin:0 0 8px;"></p>
     </div>
     <button class="full" id="share-stats-btn" style="margin-bottom:8px;">Share a stats summary</button>
+  </div>
+
+  <!-- PAST SEASONS: season over season, and one page per finished season -->
+  <div id="view-season" class="hidden">
+    <div class="ps-top"><button type="button" id="season-back">‹ Back</button><h1 id="season-page-title"></h1><span></span></div>
+    <div id="season-body"></div>
   </div>
 
   <!-- PROFILE VIEW -->
@@ -1488,7 +1514,7 @@ function setPlaceLabel(viewName){
   document.getElementById("place-label").textContent = text;
   document.getElementById("place-label").parentNode.classList.toggle("brand", text === "Bowling Bro'");
 }
-var views = ["home","setup","game","scores","photo","summary","history","league","goals","arsenal","profile","feedback"];
+var views = ["home","setup","game","scores","photo","summary","history","season","league","goals","arsenal","profile","feedback"];
 function showView(name){
   views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("hidden", v!==name); });
   document.body.classList.toggle("in-game", name==="game");
@@ -1510,7 +1536,7 @@ function showView(name){
   document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
   setPlaceLabel(name);
   if (name!=="game"){
-    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", league:"Team Stats", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
+    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", season:"Your Stats", league:"Team Stats", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
     document.getElementById("game-label").textContent = labels[name] || "";
   }
   svNote(name);
@@ -2471,6 +2497,7 @@ function cleanLeagues(src, prof){
     function s(k, n){ return typeof l[k] === "string" ? l[k].trim().slice(0, n || 80) : ""; }
     var wk = parseInt(l.weeks, 10);
     var lg = { id: id, name: s("name") || "My league", season: s("season", 40), center: s("center"), team: s("team"), status: l.status === "finished" ? "finished" : "active" };
+    if (s("note", 200)) lg.note = s("note", 200);   // where a past season's scores came from
     if (wk >= 1 && wk <= 60) lg.weeks = wk;   // weeks in the season, set when the league is set up
     out.push(lg);
   });
@@ -2479,9 +2506,19 @@ function cleanLeagues(src, prof){
   return out;
 }
 function leagues(){ return profile.leagues; }
-function activeLeagues(){ var a = leagues().filter(function(l){ return l.status !== "finished"; }); return a.length ? a : leagues().slice(0, 1); }
+// A finished league is a past season: it keeps its nights, but the league controls and the weekly
+// reports leave it out. It's reached from Past seasons at the bottom of History.
+// Between seasons, with every league finished, the one bowled last still counts as the current one.
+function activeLeagues(){
+  var a = leagues().filter(function(l){ return l.status !== "finished"; });
+  if (a.length) return a;
+  var best = leagues()[0], when = "";
+  if (leagues().length > 1) allSeries().forEach(function(it){ var id = leagueOf(it.h), at = it.h.savedAt || ""; if (id && at > when){ when = at; best = leagueById(id); } });
+  return [best];
+}
+function isActiveLeague(id){ return activeLeagues().some(function(l){ return l.id === id; }); }
 function leagueById(id){ return leagues().filter(function(l){ return l.id === id; })[0] || null; }
-function multiLeague(){ return leagues().length > 1; }
+function multiLeague(){ return activeLeagues().length > 1; }
 function leagueOf(h){
   if (seriesType(h) !== "league") return null;
   return (h && leagueById(h.leagueId)) ? h.leagueId : leagues()[0].id;
@@ -2491,7 +2528,7 @@ function leagueColor(id){ var i = leagues().map(function(l){ return l.id; }).ind
 function leagueShort(id){
   var l = leagueById(id); if (!l) return "";
   var first = function(n){ return String(n || "").split(/\s+/)[0]; };
-  var w = first(l.name), clash = leagues().some(function(o){ return o.id !== l.id && first(o.name).toLowerCase() === w.toLowerCase(); });
+  var w = first(l.name), clash = activeLeagues().some(function(o){ return o.id !== l.id && first(o.name).toLowerCase() === w.toLowerCase(); });
   return (clash || w.length < 3) ? l.name : w;
 }
 function leagueLabel(id){ var l = leagueById(id); return l ? l.name + (l.season ? " · " + l.season : "") : ""; }
@@ -2516,7 +2553,7 @@ function sessionLeagueField(){
 }
 // Your Stats: which leagues are counted (any combination; one league = goals and rank are shown)
 function statsSel(){
-  var sel = (state.statsSel || []).filter(function(id){ return !!leagueById(id); });
+  var sel = (state.statsSel || []).filter(isActiveLeague);
   return sel.length ? sel : [lastLeagueId()];
 }
 function statsSingle(){ var s = statsSel(); return s.length === 1 ? s[0] : null; }
@@ -2533,7 +2570,7 @@ function reportItems(list){
 function selName(){
   var sel = statsSel();
   if (sel.length === 1) return (leagueById(sel[0]) || {}).name || "";
-  if (sel.length === leagues().length) return "All leagues";
+  if (sel.length === activeLeagues().length) return "All leagues";
   return sel.map(leagueShort).join(" + ");
 }
 // tonight's name on the scoring screens: "League night", or the league's name once there are two
@@ -3853,8 +3890,232 @@ function renderHistory(){
   applyReportTab(items.some(function(it){ return seriesScores(it.h).filter(isNum).length > 0; }));
   var hasDetail = everything.some(function(it){ return hasFrameDetail(it.h); });
   document.getElementById("export-csv-btn").classList.toggle("hidden", !cloud.dl || !hasDetail);
+  renderPastSeasons();
+  if (!document.getElementById("view-season").classList.contains("hidden")) renderSeasonPage();
   renderGoalsPage();
   if (!document.getElementById("view-home").classList.contains("hidden")) renderHome();
+}
+// ---------- past seasons ----------
+// Your Stats is about the season being bowled. Finished leagues wait at the bottom of History,
+// with a page for each and one that sets the seasons side by side. Nothing here shows until a
+// bowler has a finished season with nights in it.
+var seasonPage = null, seasonBack = "history";   // "over" or a league's id
+function seasonLabel(l){
+  var m = String(l.season || "").match(/^\s*(?:20)?(\d\d)\s*[-–\/]\s*(?:20)?(\d\d)\s*$/);
+  return m ? "20" + m[1] + "–" + m[2] : (l.season || l.name);
+}
+// a season's nights in order, each with its week: the sheet's week, the one saved with the night, or its place in line
+function seasonData(id){
+  var last = 0, nights = leagueNights(id), weeks = [];
+  sortChrono(nights).forEach(function(it){
+    var sc = seriesScores(it.h).filter(isNum); if (!sc.length) return;
+    var wk = it.h.sheetWeek || (it.h._sheet && it.h._sheet.week) || it.h.week || last + 1;
+    last = Math.max(last, wk);
+    weeks.push({ wk: wk, sc: sc, total: sum(sc), it: it });
+  });
+  return { l: leagueById(id), label: seasonLabel(leagueById(id)), weeks: weeks, last: last, st: seasonStats(nights) };
+}
+function currentSeasonId(){ return statsSingle() || lastLeagueId(); }
+// finished seasons with nights in them, newest first
+function pastSeasons(){
+  var cur = currentSeasonId();
+  return leagues().filter(function(l){ return l.status === "finished" && l.id !== cur; }).map(function(l){ return seasonData(l.id); })
+    .filter(function(d){ return d.weeks.length; })
+    .sort(function(a, b){ var x = a.weeks[a.weeks.length - 1].it.h.savedAt || "", y = b.weeks[b.weeks.length - 1].it.h.savedAt || ""; return x < y ? 1 : (x > y ? -1 : 0); });
+}
+// this season's earlier self: the latest past season of the same league, or just the latest
+function priorSeason(cur, past){
+  var same = past.filter(function(d){ return d.l.name.trim().toLowerCase() === cur.l.name.trim().toLowerCase(); });
+  return same[0] || past[0] || null;
+}
+// first and second half, for a season long enough to be split (15 and 15 of 30)
+function seasonHalves(d){
+  if (!(d.l.weeks >= 20)) return null;
+  var at = Math.floor(d.l.weeks / 2), its = function(f){ return seasonStats(d.weeks.filter(f).map(function(w){ return w.it; })); };
+  return { at: at, a: its(function(w){ return w.wk <= at; }), b: its(function(w){ return w.wk > at; }) };
+}
+function psAdd(parent, tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.appendChild(n); return n; }
+function psRow(holder, text, small, go){
+  var b = psAdd(holder, "button", "ps-row"); b.type = "button";
+  psAdd(b, "span", "", text); if (small) psAdd(b, "small", "", small); psAdd(b, "i", "", "›").setAttribute("aria-hidden", "true");
+  b.addEventListener("click", go);
+}
+function renderPastSeasons(){
+  var card = document.getElementById("past-seasons-card"), past = historyTab === "practice" ? [] : pastSeasons();
+  card.innerHTML = ""; card.classList.toggle("hidden", !past.length);
+  if (!past.length) return;
+  psAdd(card, "h2", "", "Past seasons");
+  past.forEach(function(d){ psRow(card, psName(d, past), d.st.avg.toFixed(1) + " avg · " + plural(d.st.games.length, "game"), function(){ openSeasonPage(d.l.id, "history"); }); });
+  if (seasonData(currentSeasonId()).weeks.length) psRow(card, "Season over season", "", function(){ openSeasonPage("over", "history"); });
+}
+// "2025–26", with the league's name in front when the seasons aren't all one league
+function psName(d, past){
+  var cur = leagueById(currentSeasonId()), mixed = past.some(function(x){ return x.l.name.trim().toLowerCase() !== cur.name.trim().toLowerCase(); });
+  return mixed && d.label !== d.l.name ? d.l.name + " " + d.label : d.label;
+}
+function openSeasonPage(page, back){ seasonPage = page; seasonBack = back; renderSeasonPage(); showView("season"); window.scrollTo(0, 0); }
+document.getElementById("season-back").addEventListener("click", function(){
+  if (seasonBack === "over"){ openSeasonPage("over", "history"); return; }
+  historyTab = "league"; reportTab = "history"; renderHistory(); showView("history");
+  document.getElementById("past-seasons-card").scrollIntoView({ block: "center" });
+});
+function psCard(title){ var c = psAdd(document.getElementById("season-body"), "div", "card"); psAdd(c, "h2", "", title); return c; }
+function psStats(c, list){
+  var g = psAdd(c, "div", "ps-stats");
+  list.forEach(function(x, i){ var d = psAdd(g, "div"); psAdd(d, "label", "", x[0]); psAdd(d, "div", i < 3 ? "stat-lg" : "stat-sm", x[1]); });
+}
+function psTable(c, head, rows, foot){
+  var t = psAdd(c, "table", "ps-table"), hr = psAdd(psAdd(t, "thead"), "tr"), tb = psAdd(t, "tbody");
+  head.forEach(function(x){ psAdd(hr, "th", "", x).scope = "col"; });
+  rows.forEach(function(r){
+    var tr = psAdd(tb, "tr");
+    r.forEach(function(x, i){
+      var o = x && typeof x === "object" ? x : { t: x }, td = psAdd(tr, i ? "td" : "th", o.cls || (i === 1 ? "b" : ""));
+      if (!i) td.scope = "row";
+      if (o.go){ var b = psAdd(td, "button", "", o.t); b.type = "button"; b.addEventListener("click", o.go); } else td.textContent = o.t;
+    });
+  });
+  if (foot){ var fr = psAdd(psAdd(t, "tfoot"), "tr"); foot.forEach(function(x){ psAdd(fr, "td", "", x); }); }
+}
+function psDate(h){ var p = nightIso(h).split("-"); return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(p[1]) - 1] + " " + Number(p[2]) + ", " + p[0]; }
+function psCount(list, min){ return list.filter(function(x){ return x >= min; }).length; }
+function renderSeasonPage(){
+  var body = document.getElementById("season-body"), past = pastSeasons();
+  body.innerHTML = "";
+  if (seasonPage !== "over"){
+    var d = past.filter(function(x){ return x.l.id === seasonPage; })[0];
+    if (d){ document.getElementById("season-page-title").textContent = d.label; renderOneSeason(d); }
+    return;
+  }
+  document.getElementById("season-page-title").textContent = "Season over season";
+  var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past);
+  if (!prev || !cur.weeks.length) return;
+  var every = [cur].concat(past), all = seasonStats([].concat.apply([], every.map(function(x){ return x.weeks.map(function(w){ return w.it; }); })));
+
+  var c = psCard("Season by season");
+  psTable(c, ["Season", "Avg", "High game", "High series", "Games"], every.map(function(x){
+    return [x === cur ? psName(x, past) : { t: psName(x, past), go: function(){ openSeasonPage(x.l.id, "over"); } }, x.st.avg.toFixed(1), x.st.highGame, x.st.highSeries, x.st.games.length];
+  }), ["All", all.avg.toFixed(1), all.highGame, all.highSeries, all.games.length]);
+  var diff = Math.round((cur.st.avg - prev.st.avg) * 10) / 10;
+  psAdd(c, "p", "card-note", diff ? (diff > 0 ? "Up " : "Down ") + Math.abs(diff).toFixed(1) + " pins on your " + prev.label + " average so far." : "Level with your " + prev.label + " average so far.");
+
+  c = psCard("Average, week by week");
+  c.appendChild(psAvgChart(cur, prev));
+  psAdd(c, "p", "card-note", "Your running average after each week.");
+
+  // the same number of weeks in, this season and last
+  var then = prev.weeks.filter(function(w){ return w.wk <= cur.last; });
+  if (then.length){
+    var was = seasonStats(then.map(function(w){ return w.it; })), now = cur.st, byG = function(ws, i){ var v = ws.map(function(w){ return w.sc[i]; }).filter(isNum); return v.length ? sum(v) / v.length : null; };
+    c = psCard("Same point, " + prev.label);
+    var row = function(name, a, b, dec){
+      if (a === null || b === null) return null;
+      var f = function(v){ return dec ? v.toFixed(1) : v.toLocaleString(); }, df = Number(a.toFixed(dec ? 1 : 0)) - Number(b.toFixed(dec ? 1 : 0));
+      df = Math.round(df * 10) / 10;
+      return [name, f(a), f(b), { t: df ? (df > 0 ? "+" : "−") + f(Math.abs(df)) : "even", cls: df > 0 ? "up" : (df < 0 ? "down" : "") }];
+    };
+    psTable(c, ["After " + plural(cur.last, "week"), "Now", "Then", "Change"], [row("Average", now.avg, was.avg, 1), row("Total pins", now.pins, was.pins), row("High game", now.highGame, was.highGame), row("High series", now.highSeries, was.highSeries),
+      row("200 games", psCount(now.games, 200), psCount(was.games, 200)), row("600 series", psCount(now.totals, 600), psCount(was.totals, 600)),
+      row("Game 1 avg", byG(cur.weeks, 0), byG(then, 0), 1), row("Game 2 avg", byG(cur.weeks, 1), byG(then, 1), 1), row("Game 3 avg", byG(cur.weeks, 2), byG(then, 2), 1)].filter(Boolean));
+    var met = 0, won = 0;
+    cur.weeks.forEach(function(w){ var o = then.filter(function(x){ return x.wk === w.wk; })[0]; if (o){ met++; if (w.total > o.total) won++; } });
+    if (met) psAdd(c, "p", "card-note", "You beat the same week's series " + won + " of " + plural(met, "time") + ".");
+  }
+
+  var h = seasonHalves(prev), hc = seasonHalves(cur);
+  if (h && h.a.games.length && h.b.games.length){
+    c = psCard("The second half");
+    psAdd(c, "p", "card-note", "In " + prev.label + " you averaged " + h.a.avg.toFixed(1) + " through Week " + h.at + " and " + h.b.avg.toFixed(1) + " after that. "
+      + (hc && hc.b.games.length ? "This season: " + hc.a.avg.toFixed(1) + " in the first half, " + hc.b.avg.toFixed(1) + " since." : "So " + h.b.avg.toFixed(1) + " is the number to beat in the second half.")).style.marginTop = "0";
+  }
+
+  var games = [], series = [];
+  every.forEach(function(x){ x.weeks.forEach(function(w){ series.push({ v: w.total, w: w }); w.sc.forEach(function(v, i){ games.push({ v: v, w: w, g: i + 1 }); }); }); });
+  [["Best games", games], ["Best series", series]].forEach(function(b){
+    c = psCard(b[0]);
+    b[1].sort(function(x, y){ return y.v - x.v; }).slice(0, 5).forEach(function(x){
+      var r = psAdd(c, "div", "ps-best"); psAdd(r, "b", "", x.v); psAdd(r, "span", "", "Week " + x.w.wk + (x.g ? ", game " + x.g : "")); psAdd(r, "small", "", psDate(x.w.it.h));
+    });
+  });
+
+  var goal = (Math.floor(all.pins / 5000) + 1) * 5000, left = goal - all.pins, n = Math.max(1, Math.round(left / (cur.st.pins / cur.weeks.length)));
+  c = psCard("Next milestone");
+  psAdd(c, "div", "stat-lg", goal.toLocaleString() + " pins");
+  var bar = psAdd(c, "div", "hbar"); bar.setAttribute("aria-hidden", "true");
+  psAdd(psAdd(bar, "span", "trk"), "span", "fill").style.width = (100 * all.pins / goal).toFixed(1) + "%";
+  psAdd(c, "p", "card-note", "You're at " + all.pins.toLocaleString() + ", with " + left.toLocaleString() + " to go. About " + plural(n, "league night") + " at this season's average.");
+}
+function psAvgChart(cur, prev){
+  var run = function(d){ var p = 0, g = 0; return d.weeks.map(function(w){ p += w.total; g += w.sc.length; return { x: w.wk, y: p / g }; }); };
+  var a = run(cur), b = run(prev), v = a.concat(b).map(function(q){ return q.y; }), lo = Math.floor(Math.min.apply(null, v) / 10) * 10, hi = Math.ceil(Math.max.apply(null, v) / 10) * 10;
+  if (hi - lo < 20) hi = lo + 20;
+  var n = Math.max(2, cur.last, prev.last), X = function(w){ return 30 + (w - 1) * 296 / (n - 1); }, Y = function(y){ return 10 + (hi - y) * 160 / (hi - lo); };
+  var end = function(q){ return q[q.length - 1]; }, A = end(a), B = end(b);
+  var svg = svgEl("svg", { viewBox: "0 0 334 206", role: "img", "aria-label": "Running average by week. This season " + A.y.toFixed(1) + " after Week " + A.x + ". " + prev.label + ": " + B.y.toFixed(1) + " after Week " + B.x + "." });
+  svg.style.cssText = "display:block;width:100%;height:auto;";
+  var step = hi - lo > 50 ? 20 : 10;
+  for (var y = lo; y <= hi; y += step){ svg.appendChild(svgEl("line", { x1: 30, x2: 326, y1: Y(y), y2: Y(y), stroke: "#e6e3d8" })); svg.appendChild(svgEl("text", { x: 24, y: Y(y) + 4, "text-anchor": "end", "font-size": 11, fill: "#5b5b5b" }, y)); }
+  for (var w = 1; w <= n; w += (w === 1 && n > 8 ? 4 : (n > 8 ? 5 : 1))) svg.appendChild(svgEl("text", { x: X(w), y: 190, "text-anchor": "middle", "font-size": 11, fill: "#5b5b5b" }, w));
+  svg.appendChild(svgEl("text", { x: 178, y: 204, "text-anchor": "middle", "font-size": 11, fill: "#5b5b5b" }, "Week"));
+  [[b, "#8f8a7a", 2], [a, "var(--bar, #2f6fed)", 3]].forEach(function(s){
+    svg.appendChild(svgEl("path", { d: s[0].map(function(q, i){ return (i ? "L" : "M") + X(q.x).toFixed(1) + " " + Y(q.y).toFixed(1); }).join(" "), fill: "none", "stroke-width": s[2], "stroke-linejoin": "round", style: "stroke:" + s[1] }));
+    svg.appendChild(svgEl("circle", { cx: X(end(s[0]).x), cy: Y(end(s[0]).y), r: s[2] + 1, style: "fill:" + s[1] }));
+  });
+  var box = document.createElement("div"); box.appendChild(svg);
+  var key = psAdd(box, "div", "chart-legend");
+  [["var(--bar, #2f6fed)", "This season " + A.y.toFixed(1)], ["#8f8a7a", prev.label + " " + B.y.toFixed(1)]].forEach(function(k){
+    var s = psAdd(key, "span"), sw = psAdd(s, "i"); sw.style.cssText = "display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:" + k[0];
+    s.appendChild(document.createTextNode(k[1]));
+  });
+  return box;
+}
+function renderOneSeason(d){
+  var body = document.getElementById("season-body"), st = d.st, h = seasonHalves(d), c;
+  var info = psAdd(body, "div", "ps-info"); psAdd(info, "b", "", "Finished season.");
+  info.appendChild(document.createTextNode((d.l.note ? " " + d.l.note : "") + (st.shots ? "" : " No shot stats for this one.")));
+  c = psCard(d.l.name);
+  psStats(c, [["Average", st.avg.toFixed(1)], ["High game", st.highGame], ["High series", st.highSeries], ["Total pins", st.pins.toLocaleString()], ["Games", st.games.length], ["League nights", d.weeks.length],
+    ["200 games", psCount(st.games, 200)], ["600 series", psCount(st.totals, 600)], ["Low game", Math.min.apply(null, st.games)]]);
+  if (h && h.a.games.length && h.b.games.length){
+    c = psCard("First half, second half");
+    var hr = function(n, s){ return [n, s.avg.toFixed(1), s.highGame, s.highSeries, psCount(s.games, 200)]; };
+    psTable(c, ["", "Avg", "High game", "High series", "200s"], [hr("Weeks 1–" + h.at, h.a), hr("Weeks " + (h.at + 1) + "–" + d.last, h.b)]);
+    var df = Number(h.b.avg.toFixed(1)) - Number(h.a.avg.toFixed(1));
+    psAdd(c, "p", "card-note", Math.abs(df) < 0.05 ? "The same average in both halves." : "Your average " + (df > 0 ? "rose " : "dropped ") + Math.abs(df).toFixed(1) + " pins in the second half.");
+  }
+  c = psCard("Series by week");
+  var tot = d.weeks.map(function(w){ return w.total; }), lo = Math.max(0, Math.floor((Math.min.apply(null, tot) - 50) / 50) * 50), hi = Math.max.apply(null, tot), bw = 334 / d.last;
+  var svg = svgEl("svg", { viewBox: "0 0 334 172", role: "img", "aria-label": "Series for each week, from " + Math.min.apply(null, tot) + " to " + hi }); svg.style.cssText = "display:block;width:100%;height:auto;";
+  d.weeks.forEach(function(w){
+    var ht = Math.max(2, (w.total - lo) / ((hi - lo) || 1) * 130), x = (w.wk - 1) * bw, big = w.total >= 600;
+    svg.appendChild(svgEl("rect", { x: x + bw * 0.12, y: 152 - ht, width: bw * 0.76, height: ht, rx: Math.min(2, bw / 4), style: "fill:" + (big ? "var(--bar2, #e8833a)" : "var(--bar, #2f6fed)") }));
+    if (w.total === hi) svg.appendChild(svgEl("text", { x: Math.min(322, Math.max(12, x + bw / 2)), y: 147 - ht, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#1a1a1a" }, w.total));
+  });
+  for (var k = 1; k <= d.last; k += (k === 1 && d.last > 8 ? 4 : (d.last > 8 ? 5 : 1))) svg.appendChild(svgEl("text", { x: Math.min(327, Math.max(5, (k - 0.5) * bw)), y: 168, "text-anchor": "middle", "font-size": 11, fill: "#5b5b5b" }, k));
+  c.appendChild(svg);
+  var low = d.weeks.reduce(function(m, w){ return w.total < m.total ? w : m; });
+  psAdd(c, "p", "card-note", "Highlighted weeks are 600 or better. Bars start at " + lo + " so the differences show. Low was " + low.total + ", in Week " + low.wk + ".");
+  c = psCard("Your score spread");
+  var bins = [{ l: "275–300", lo: 275, hi: 301 }];
+  for (var b = 250; b >= 100; b -= 25) bins.push({ l: b + "–" + (b + 24), lo: b, hi: b + 25 });
+  bins.push({ l: "Under 100", lo: 0, hi: 100 });
+  bins.forEach(function(x){ x.n = st.games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
+  var mx = Math.max.apply(null, bins.map(function(x){ return x.n; }));
+  bins.forEach(function(x){ var r = psAdd(c, "div", "hbar sp-row"); psAdd(r, "span", "lab", x.l); psAdd(psAdd(r, "span", "trk"), "span", "fill" + (x.lo >= 200 ? " low" : "")).style.width = Math.round(100 * x.n / mx) + "%"; psAdd(r, "b", "", x.n || ""); });
+  if (st.shots){
+    c = psCard("Shot stats");
+    var A = st.shots;
+    psStats(c, [["Strike %", pctText(A.strikes, A.firstBalls)], ["Spare %", pctText(A.spares, A.spareOpportunities)], ["Single-pin %", pctText(A.singlePinMade, A.singlePinOpportunities)]]);
+    psAdd(c, "p", "card-note", "From " + plural(st.shotGames, "game") + " with frame detail.");
+  }
+  c = psCard("Week by week");
+  var mg = Math.max.apply(null, d.weeks.map(function(w){ return w.sc.length; })), heads = ["Week"];
+  for (var g = 1; g <= mg; g++) heads.push("G" + g);
+  psTable(c, heads.concat("Series"), d.weeks.slice().reverse().map(function(w){
+    var r = [w.wk + " · " + String(w.it.h.date || "").replace(/\/\d{4}$/, "")];
+    for (var i = 0; i < mg; i++) r.push({ t: isNum(w.sc[i]) ? w.sc[i] : "", cls: " " });
+    return r.concat({ t: w.total, cls: "b" });
+  }));
 }
 // ---------- choosing leagues on Your Stats and Your Goals ----------
 // Two leagues: chips (each league, All leagues, Practice). Three or more: League | Practice stays,
@@ -3884,7 +4145,7 @@ function lgPickerButton(holder, ids, label, name, onClick){
 function renderStatsLeagues(){
   var holder = document.getElementById("stats-leagues"), row = document.querySelector("#view-history > .row");
   holder.innerHTML = "";
-  var all = leagues(), ids = all.map(function(l){ return l.id; }), practice = historyTab === "practice", sel = statsSel();
+  var all = activeLeagues(), ids = all.map(function(l){ return l.id; }), practice = historyTab === "practice", sel = statsSel();
   row.classList.toggle("hidden", all.length === 2);
   if (all.length < 2) return;
   if (all.length === 2){
@@ -3904,7 +4165,7 @@ function renderStatsLeagues(){
 function renderGoalsLeagues(){
   var holder = document.getElementById("goals-leagues"); if (!holder) return;
   holder.innerHTML = "";
-  var all = leagues(), cur = goalsLeague;
+  var all = activeLeagues(), cur = goalsLeague;
   function pick(id){ goalsPicked = true; useGoalsLeague(id); document.getElementById("goals-status").textContent = ""; renderGoalsPage(); fillGoalInputs(true); }
   if (all.length === 2) lgChips(holder, all.map(function(l){ return { label: leagueShort(l.id), on: l.id === cur, pick: function(){ pick(l.id); } }; }));
   else if (all.length > 2) lgPickerButton(holder, [cur], "Goals for", leagueById(cur).name, function(){
@@ -3912,11 +4173,13 @@ function renderGoalsLeagues(){
   });
   // copy another league's goals into this one
   var wrap = document.getElementById("goal-copy-wrap"), selEl = document.getElementById("goal-copy");
-  wrap.classList.toggle("hidden", all.length < 2);
-  if (all.length < 2 || document.activeElement === selEl) return;
+  // a past season's goals can be copied too, once it has some
+  var canCopy = all.length > 1 || leagues().some(function(l){ return l.id !== cur && goalsFor(l.id).length; });
+  wrap.classList.toggle("hidden", !canCopy);
+  if (!canCopy || document.activeElement === selEl) return;
   selEl.innerHTML = "";
   var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Choose a league…"; selEl.appendChild(o0);
-  all.forEach(function(l){
+  leagues().forEach(function(l){
     if (l.id === cur) return;
     var n = goalsFor(l.id).length, o = document.createElement("option");
     o.value = l.id; o.textContent = leagueLabel(l.id) + " (" + (n ? plural(n, "goal") : "no goals") + ")"; o.disabled = !n;
@@ -3932,7 +4195,7 @@ document.getElementById("goal-copy").addEventListener("change", function(e){
   persistGoals(); fillGoalInputs(true);
   document.getElementById("goals-status").textContent = "Copied " + plural(copy.length, "goal") + " from " + leagueById(from).name + ".";
 });
-// The sheet: every active league with its average, then All leagues (Your Stats only), then past seasons.
+// The sheet: every active league with its average, then All leagues (Your Stats only).
 // A tick box adds or drops a league; tapping a league's name means "only this one".
 var lgSheet = null;
 function openLeagueSheet(opts){
@@ -3945,7 +4208,7 @@ function finishLeagueSheet(ids){ var cb = lgSheet && lgSheet.onPick; closeLeague
 function renderLeagueSheet(){
   var body = document.getElementById("league-sheet-body"), S = lgSheet; if (!S) return;
   body.innerHTML = "";
-  var all = leagues(), ids = all.map(function(l){ return l.id; });
+  var all = activeLeagues(), ids = all.map(function(l){ return l.id; });
   document.getElementById("league-sheet-title").textContent = S.multi ? "Count these leagues" : "Your leagues";
   document.getElementById("league-sheet-done").classList.toggle("hidden", !S.multi);
   function tick(state, onTap, label){
@@ -3975,11 +4238,10 @@ function renderLeagueSheet(){
     r.appendChild(rr);
     holder.appendChild(r);
   }
-  var act = all.filter(function(l){ return l.status !== "finished"; }), past = all.filter(function(l){ return l.status === "finished"; });
-  var g1 = document.createElement("div"); act.forEach(function(l){ row(l, g1); }); body.appendChild(g1);
+  var g1 = document.createElement("div"); all.forEach(function(l){ row(l, g1); }); body.appendChild(g1);
   if (S.multi){
     body.appendChild(Object.assign(document.createElement("div"), { className: "lg-sep" }));
-    var allOn = S.work.length === ids.length, st = seasonStats(allSeries().filter(function(it){ return seriesType(it.h) === "league"; }));
+    var allOn = S.work.length === ids.length, st = seasonStats(allSeries().filter(function(it){ return ids.indexOf(leagueOf(it.h)) >= 0; }));
     var r = document.createElement("div"); r.className = "lg-row" + (allOn ? " on" : "");
     r.appendChild(tick(allOn ? "on" : (S.work.length > 1 ? "part" : ""), function(){ S.work = ids.slice(); renderLeagueSheet(); }, "Count all leagues"));
     var nm = document.createElement("button"); nm.type = "button"; nm.className = "nm";
@@ -3990,10 +4252,6 @@ function renderLeagueSheet(){
     var rs = document.createElement("small"); rs.textContent = st.games.length ? "avg · " + plural(st.games.length, "game") : ""; rr.appendChild(rs);
     r.appendChild(rr);
     body.appendChild(r);
-  }
-  if (past.length){
-    var h = document.createElement("h4"); h.textContent = "Past seasons"; body.appendChild(h);
-    var g2 = document.createElement("div"); past.forEach(function(l){ row(l, g2); }); body.appendChild(g2);
   }
 }
 document.getElementById("league-sheet-scrim").addEventListener("click", closeLeagueSheet);
@@ -4199,10 +4457,18 @@ function sheetTeamByShort(week, short){
   for (var n in week.teams){ if (String(week.teams[n]).replace(/[^A-Z0-9]/gi, "").toUpperCase().indexOf(key) === 0) return Number(n); }
   return null;
 }
-// the bowler's league in the app that this sheet fills: the one marked with it, or the only one
+// the bowler's league in the app that this sheet fills: the one marked with it, the only one, or with
+// more than one the league for the same season ("2026-27" and "2026-2027" match). Two leagues in the
+// same season can't be told apart, so neither is filled.
+function seasonYear(t){ var m = String(t || "").match(/\d{4}|\d{2}/); return m ? (Number(m[0]) < 100 ? 2000 + Number(m[0]) : Number(m[0])) : null; }
 function sheetAppLeague(){
   var marked = leagues().filter(function(l){ return l.sheetId === sheetLg.data.id; })[0];
-  return marked ? marked.id : (leagues().length === 1 ? leagues()[0].id : null);
+  if (marked) return marked.id;
+  if (leagues().length === 1) return leagues()[0].id;
+  var yr = seasonYear(sheetLg.data.season), same = leagues().filter(function(l){ return yr !== null && seasonYear(l.season) === yr; });
+  if (same.length) return same.length === 1 ? same[0].id : null;
+  var act = activeLeagues();   // an active league with no season typed in is taken to be this one
+  return act.length === 1 && seasonYear(act[0].season) === null ? act[0].id : null;
 }
 // what it takes next week, the way the sheet works it out: the series that lifts the
 // whole-number average by one, and the one that drops it
@@ -5420,7 +5686,7 @@ loadGoals(state.goals);
 var goalsLeague = null, goalsPicked = false;
 var SEASON_GOALS = goalsFor(leagues()[0].id);
 function useGoalsLeague(id){
-  if (!leagueById(id)) id = (goalsPicked && leagueById(goalsLeague)) ? goalsLeague : lastLeagueId();
+  if (!isActiveLeague(id)) id = (goalsPicked && isActiveLeague(goalsLeague)) ? goalsLeague : lastLeagueId();
   var changed = goalsFor(id) !== SEASON_GOALS;
   goalsLeague = id;
   SEASON_GOALS = goalsFor(id);
@@ -5428,7 +5694,7 @@ function useGoalsLeague(id){
 }
 // the goals that colour and line the report on Your Stats: one league's, or none for a combination
 function reportGoals(){
-  if (historyTab === "practice") return multiLeague() ? [] : goalsFor(leagues()[0].id);
+  if (historyTab === "practice") return multiLeague() ? [] : goalsFor(lastLeagueId());
   return goalsFor(statsSingle());
 }
 function goalAverage(list){
@@ -5703,7 +5969,7 @@ function goalRow(goal, s){
 function sheetStatsOn(){
   if (!inSheetLeague() || historyTab === "practice") return false;
   var id = sheetAppLeague();
-  return !multiLeague() || (id && statsSingle() === id);
+  return leagues().length === 1 || !!(id && statsSingle() === id);
 }
 // one league night from the sheet for this bowler: points, handicap going in, and W/L/T per game and series
 function sheetWeekRes(wk){
@@ -6500,7 +6766,7 @@ function renderShareSheet(){
       el.appendChild(b);
     });
   }
-  var lgWord = !multiLeague() ? "League" : (statsSingle() ? leagueShort(statsSingle()) : (statsSel().length === leagues().length ? "All leagues" : "Leagues"));
+  var lgWord = !multiLeague() ? "League" : (statsSingle() ? leagueShort(statsSingle()) : (statsSel().length === activeLeagues().length ? "All leagues" : "Leagues"));
   seg("share-which", "which", [["league", lgWord], ["practice", "Practice"], ["both", "Both"]]);
   seg("share-range", "range", [["all", "Full season"], ["recent", "Last " + CHART_RECENT + " weeks"]]);
   var parts = document.getElementById("share-parts"); parts.innerHTML = "";
@@ -8049,6 +8315,7 @@ function svInit(){
 function svTabFor(screen){
   if (screen === "home" && themePreview) return "theme-preview";
   if (screen === "history") return historyTab + "/" + reportTab;
+  if (screen === "season") return seasonPage === "over" ? "over" : "past";
   if (screen === "league") return lgTab + (lgTab === "standings" ? "/" + stTab : lgTab === "records" ? "/" + recTab : "");
   return null;
 }
