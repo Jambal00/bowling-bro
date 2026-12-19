@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 03:35">
+<meta name="bb-version" content="2026-12-19 04:04">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -544,6 +544,10 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ps-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: left; font-size: 15px; font-weight: 600; color: #1a1a1a; }
 .ps-row + .ps-row { border-top: 1px solid #ece9df; }
 .ps-row span { flex: 1; } .ps-row small { font-size: 13px; font-weight: 400; color: #5b5b5b; } .ps-row i { font-style: normal; font-size: 18px; color: #5b5b5b; }
+.ps-hero { display: block; box-sizing: border-box; width: calc(100% + 8px); margin: 10px -4px 4px; padding: 14px; border: 0; border-radius: 10px; background: var(--page, #1f2a44); color: var(--page-ink, #ffffff); text-align: left; font-family: inherit; font-size: 13px; font-weight: 400; }
+.ps-hero > span { display: flex; align-items: center; gap: 10px; } .ps-hero > span > span { flex: 1; } .ps-hero em { font-style: normal; display: block; } .ps-hero b { font-size: 34px; line-height: 1.15; margin-right: 4px; } .ps-hero small { font-size: 14px; }
+.ps-hero i { font-style: normal; font-size: 24px; } .ps-hero svg { display: block; width: 100%; height: auto; margin-top: 8px; } .ps-hero .ps-key { gap: 14px; margin-top: 6px; flex-wrap: wrap; font-size: 12px; } .ps-hero .ps-key > span { flex: 0 0 auto; } .ps-hero .ps-key > :first-child { font-weight: 700; }
+.ps-season { min-height: 64px; gap: 12px; font-family: inherit; } .ps-season > span { min-width: 0; } .ps-season small { display: block; margin-top: 2px; } .ps-season svg { flex: 0 0 120px; width: 120px; height: 34px; }
 .ps-top { display: flex; align-items: center; justify-content: space-between; margin: -4px 0 8px; }
 .ps-top h1 { font-size: 18px; margin: 0; color: var(--page-ink, #1a1a1a); } .ps-top span { width: 64px; }
 .ps-top button { width: 64px; min-height: 44px; padding: 0; border: 0; background: transparent; text-align: left; font-size: 15px; font-weight: 600; color: var(--page-ink, #1a1a1a); }
@@ -4003,18 +4007,57 @@ function seasonHalves(d){
   return { at: at, a: its(function(w){ return w.wk <= at; }), b: its(function(w){ return w.wk > at; }) };
 }
 function psAdd(parent, tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.appendChild(n); return n; }
-function psRow(holder, text, small, go){
-  var b = psAdd(holder, "button", "ps-row"); b.type = "button";
-  psAdd(b, "span", "", text); if (small) psAdd(b, "small", "", small); psAdd(b, "i", "", "›").setAttribute("aria-hidden", "true");
-  b.addEventListener("click", go);
+// the theme's own accent for a line drawn on the page color, if it stands out there; else the page's text color
+function pageAccent(){
+  var cs = getComputedStyle(document.body), get = function(n, d){ return (cs.getPropertyValue(n) || "").trim() || d; };
+  var lum = function(h){ var m = /^#([0-9a-f]{6})$/i.exec(h); if (!m) return null; return [0, 2, 4].reduce(function(t, i, k){ var c = parseInt(m[1].substr(i, 2), 16) / 255; return t + [0.2126, 0.7152, 0.0722][k] * (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)); }, 0); };
+  var bg = lum(get("--page", "#1f2a44")), ok = [get("--nav", "#ffd166"), get("--bar2", "#e8833a")].filter(function(c){ var l = lum(c); return l !== null && bg !== null && (Math.max(l, bg) + 0.05) / (Math.min(l, bg) + 0.05) >= 3; });
+  return ok[0] || get("--page-ink", "#ffffff");
+}
+// the way in to Season over season: how this season's average compares at the same point, and both averages drawn
+function psHero(card, cur, prev){
+  var sp = samePoint(cur, prev), b = psAdd(card, "button", "ps-hero"), top = psAdd(b, "span"), t = psAdd(top, "span"); b.type = "button";
+  psAdd(t, "em", "", "Season over season"); psAdd(top, "i", "", "›").setAttribute("aria-hidden", "true");
+  b.addEventListener("click", function(){ openSeasonPage("over", "history"); });
+  if (!sp){ psAdd(t, "small", "", "This season next to your past ones"); return; }
+  var ch = sp.rows[0][3].t;
+  // one or two nights can't carry a headline number
+  if (cur.weeks.length < 3) psAdd(t, "small", "", "Just getting started. Here's last year to chase.");
+  else {
+    psAdd(t, "b", "", ch === "even" ? "Even" : ch); t.appendChild(document.createTextNode(" "));
+    psAdd(t, "small", "", ch === "even" ? "with last year's average" : "pins a game on last year");
+  }
+  var a = seasonRun(cur), z = seasonRun(prev), v = a.concat(z).map(function(q){ return q.y; }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), n = Math.max(2, cur.last, prev.last);
+  if (hi - lo < 10){ var mid = (hi + lo) / 2; lo = mid - 5; hi = mid + 5; }
+  var X = function(w){ return 5 + (w - 1) * 294 / (n - 1); }, Y = function(q){ return 7 + (hi - q) * 62 / (hi - lo); };
+  var svg = svgEl("svg", { viewBox: "0 0 304 76", "aria-hidden": "true" }), end = a[a.length - 1], mine = pageAccent();
+  [[z, "var(--page-ink, #ffffff)", 2, 0.5], [a, mine, 3.5, 1]].forEach(function(q){
+    svg.appendChild(svgEl("path", { d: q[0].map(function(p, i){ return (i ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1); }).join(" "), fill: "none", "stroke-width": q[2], "stroke-opacity": q[3], "stroke-linejoin": "round", "stroke-linecap": "round", style: "stroke:" + q[1] }));
+  });
+  svg.appendChild(svgEl("circle", { cx: X(end.x).toFixed(1), cy: Y(end.y).toFixed(1), r: 5, style: "fill:" + mine }));
+  b.appendChild(svg);
+  var key = psAdd(b, "span", "ps-key"); psAdd(key, "span", "", "This year " + sp.rows[0][1]); psAdd(key, "span", "", "Last year " + sp.rows[0][2] + " at Week " + cur.last);
+}
+// a season as one small bar a week, the best week in the second color
+function psWeekBars(d){
+  var tot = d.weeks.map(function(w){ return w.total; }), hi = Math.max.apply(null, tot), lo = Math.min.apply(null, tot), base = lo - Math.max(30, (hi - lo) * 0.25), bw = 120 / Math.max(10, d.last);
+  var svg = svgEl("svg", { viewBox: "0 0 120 34", "aria-hidden": "true" });
+  d.weeks.forEach(function(w){ var h = (w.total - base) / (hi - base) * 34; svg.appendChild(svgEl("rect", { x: ((w.wk - 1) * bw).toFixed(1), y: (34 - h).toFixed(1), width: (bw * 0.75).toFixed(1), height: h.toFixed(1), rx: 1, style: "fill:" + (w.total === hi ? "var(--bar2, #e8833a)" : "var(--bar, #2f6fed)") })); });
+  return svg;
 }
 function renderPastSeasons(){
   var card = document.getElementById("past-seasons-card"), past = historyTab === "practice" || reportTab !== "history" ? [] : pastSeasons();
   card.innerHTML = ""; card.classList.toggle("hidden", !past.length);
   if (!past.length) return;
   psAdd(card, "h2", "", "Past seasons");
-  past.forEach(function(d){ psRow(card, psName(d, past), d.st.avg.toFixed(1) + " avg · " + plural(d.st.games.length, "game"), function(){ openSeasonPage(d.l.id, "history"); }); });
-  if (seasonData(currentSeasonId()).weeks.length) psRow(card, "Season over season", "", function(){ openSeasonPage("over", "history"); });
+  var cur = seasonData(currentSeasonId());
+  if (cur.weeks.length) psHero(card, cur, priorSeason(cur, past));
+  past.forEach(function(d){
+    var b = psAdd(card, "button", "ps-row ps-season"); b.type = "button";
+    var t = psAdd(b, "span", "", psName(d, past)); psAdd(t, "small", "", d.st.avg.toFixed(1) + " avg · high " + d.st.highGame);
+    b.appendChild(psWeekBars(d)); psAdd(b, "i", "", "›").setAttribute("aria-hidden", "true");
+    b.addEventListener("click", function(){ openSeasonPage(d.l.id, "history"); });
+  });
 }
 // "2025–26", with the league's name in front when the seasons aren't all one league
 function psName(d, past){
