@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 07:16">
+<meta name="bb-version" content="2026-12-19 07:41">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -575,6 +575,11 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ss-pace { top: 0; background: repeating-linear-gradient(115deg, var(--bar, #2f6fed) 0 2px, #fff 2px 6px); } .ss-bars .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); box-shadow: 0 0 0 1.5px #fff; } .ss-pace + .ss-now { box-shadow: none; }
 .ss-head .ss-key { grid-column: 1 / 3; justify-content: flex-start; } .ss-head .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); } .ss-fc .ss-row { grid-template-columns: 60px minmax(0, 1fr) 66px 54px; }
 .ss-story { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: #1a1a1a; }
+.wr-top { margin-top: 2px; padding: 14px; border-radius: 10px; background: var(--page, #1f2a44); color: var(--page-ink, #ffffff); font-size: 13px; } .wr-top b { display: block; margin-top: 4px; font-size: 20px; line-height: 1.25; } .wr-top p { margin: 10px 0 0; font-size: 13px; color: inherit; }
+.wr-balls { display: flex; gap: 10px; margin-top: 12px; } .wr-balls span { box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--page-ink, #ffffff); color: var(--page, #1f2a44); } .wr-balls .wr-q { background: transparent; color: inherit; border: 2px dashed currentColor; }
+.wr-row { padding: 14px 0; border-bottom: 1px solid #ece9df; font-size: 15px; color: #1a1a1a; } .wr-row:last-child { border-bottom: 0; padding-bottom: 2px; } .wr-row > div:first-child { display: flex; justify-content: space-between; gap: 10px; } .wr-row small { display: block; margin-top: 6px; font-size: 13px; color: #5b5b5b; }
+.wr-trk { position: relative; height: 10px; border-radius: 5px; background: #eeeae0; margin-top: 10px; } .wr-trk i { position: absolute; left: 0; top: 0; height: 10px; border-radius: 5px; background: var(--bar, #2f6fed); } .wr-trk .wr-need { width: 3px; height: 20px; top: -5px; margin-left: -1px; border-radius: 2px; background: #1f2a44; } .wr-trk .wr-you { width: 16px; height: 16px; top: -3px; margin-left: -8px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 1px var(--bar, #2f6fed); }
+.wr-done { display: flex; gap: 10px; align-items: center; font-size: 14px; } .wr-done i { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--bar, #2f6fed); color: #fff; font-style: normal; font-size: 14px; line-height: 24px; text-align: center; }
 .ss-chase { border-top: 1px solid #ece9df; margin-top: 14px; padding-top: 12px; font-size: 14px; color: #1a1a1a; } .ss-chase > div:first-child { display: flex; justify-content: space-between; }
 .ss-chase .trk { height: 10px; border-radius: 5px; background: #e4e0d3; margin: 8px 0; overflow: hidden; } .ss-chase .trk i { display: block; height: 10px; border-radius: 5px; background: var(--bar, #2f6fed); } .ss-chase p { margin: 0; font-size: 14px; color: #1a1a1a; }
 /* leagues: chips for two, a picker and a sheet for three or more */
@@ -4201,7 +4206,61 @@ function seasonBests(every){
   every.forEach(function(x){ x.weeks.forEach(function(w){ series.push({ v: w.total, w: w }); w.sc.forEach(function(v, i){ games.push({ v: v, w: w, g: i + 1 }); }); }); });
   return { games: top(games), series: top(series) };
 }
-function pinMilestone(all){ var goal = (Math.floor(all.pins / 5000) + 1) * 5000; return { goal: goal, left: goal - all.pins }; }
+// What's close enough to chase: one thing for the next league night, beating last season's average, the nearest
+// career mark, and the latest personal best. Everything uses the bowler's own marks, and only seasons in the app.
+function withinReach(cur, prev, past){
+  var mk = bowlerMarks(), out = { top: null, beat: null, career: [], done: null }, left = Math.max(0, (Number(cur.l.weeks) || 0) - cur.last), going = !cur.l.weeks || left > 0;
+  var nights = [].concat.apply([], past.slice().reverse().concat([cur]).map(function(d){ return d.weeks; })), best = function(w){ return Math.max.apply(null, w.sc); };
+  var games = [].concat.apply([], nights.map(function(w){ return w.sc; })), full = nights.filter(function(w){ return w.sc.length >= 3; }), g = mk.game + (mk.game === 200 ? "" : "+") + " game";
+  var run = 0, record = 0; nights.forEach(function(w){ if (best(w) >= mk.game) run++; else { record = Math.max(record, run); run = 0; } });
+  var streak = nights.slice(nights.length - run), now = plural(run, "night") + " in a row with a " + g + ".";
+  var chase = ["series", "games"].map(function(k){ var d = seasonSpread(cur, prev, k); return d && d.chase ? { c: d.chase, k: k } : null; }).filter(function(x){ return x && x.c.was > 0 && x.c.more >= 1 && x.c.more <= (x.k === "games" ? 2 : 1); })[0];
+  if (going){
+    if (run >= 2 && run >= record) out.top = { t: "One " + g + (run === record ? " sets your longest streak yet" : " keeps your longest streak going"), s: now + (run === record ? " Your best is " + record + "." : " That's your best yet.") };
+    else if (run >= 2 && run === record - 1) out.top = { t: "One " + g + " ties your longest streak", s: now + " Your best is " + record + "." };
+    else if (chase) out.top = { t: (chase.c.more > 1 ? chase.c.more + " more " : "One more ") + chase.c.name.replace(/ games$/, chase.c.more > 1 ? " games" : " game") + " beats last year", s: chase.c.now + " so far, against " + chase.c.was + " all last season." };
+    else if (run) out.top = { t: "One " + g + " makes it " + (run + 1) + " nights in a row", s: (run === 1 ? "You had one last time out." : now) + (record > run ? " Your best is " + plural(record, "night") + " in a row." : "") };
+    else out.top = { t: "One " + g + " starts a new streak", s: record > 1 ? "Your longest is " + record + " nights in a row." : "You've had " + plural(psCount(games, mk.game), "game") + " at " + mk.game + " or better so far." };
+    if (out.top.t.indexOf("beats last year") < 0) out.top.balls = streak.slice(-4).map(best);
+  }
+  // the whole-number average over the games left that puts this season's final average past last season's
+  if (left > 0 && cur.weeks.length >= 3){
+    var more = left * 3, n = cur.st.games.length + more, need = Math.floor((prev.st.avg * n - cur.st.pins) / more + 1e-9) + 1;
+    if (need > 0 && need <= cur.st.avg + 15) out.beat = { need: need, you: cur.st.avg, was: prev.st.avg, left: left };
+  }
+  var steps = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000];
+  out.career = [["series", mk.series, full.map(function(w){ return w.total; }), 0.05], ["games", mk.game, games, 0]].map(function(q){
+    var a = psCount(q[2], q[1]), goal = steps.filter(function(x){ return x > a; })[0], pick = q[0] === "games" ? cur.st.games : cur.weeks.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }), c = psCount(pick, q[1]);
+    return a && goal ? { name: goal + " career " + q[1] + "+ " + q[0], now: a, goal: goal, sub: c + " this season, " + (a - c) + " before that", rank: a / goal + q[3] } : null;
+  }).filter(Boolean).sort(function(x, y){ return y.rank - x.rank; }).slice(0, out.beat ? 1 : 2);
+  // a best set this season, the newer of game and series
+  var before = [].concat.apply([], past.map(function(d){ return d.weeks; })), bg = null, bs = null, top = function(ws, f){ return ws.length ? Math.max.apply(null, ws.map(f)) : 0; };
+  var pg = top(before, best), ps = top(before, function(w){ return w.total; });
+  cur.weeks.forEach(function(w){ if (best(w) > pg){ pg = best(w); bg = { v: pg, what: "game", w: w }; } if (w.total > ps){ ps = w.total; bs = { v: ps, what: "series", w: w }; } });
+  out.done = bg && bs ? (bg.w.wk > bs.w.wk ? bg : bs) : (bg || bs);
+  return out;
+}
+function reachBeat(b){ return "Average " + b.need + " from here to beat last year"; }
+function renderReach(m){
+  if (!m.top && !m.beat && !m.career.length && !m.done) return;
+  var c = psCard("Within reach"), r, t;
+  if (m.top){
+    t = psAdd(c, "div", "wr-top"); psAdd(t, "span", "", "Next league night"); psAdd(t, "b", "", m.top.t);
+    if (m.top.balls && m.top.balls.length){ var bl = psAdd(t, "div", "wr-balls"); bl.setAttribute("aria-hidden", "true"); m.top.balls.forEach(function(v){ psAdd(bl, "span", "", v); }); psAdd(bl, "span", "wr-q", "?"); }
+    psAdd(t, "p", "", m.top.s);
+  }
+  if (m.beat){
+    var b = m.beat, lo = Math.min(b.need, b.you) - 15, hi = Math.max(b.need, b.you) + 10, at = function(v){ return (100 * (v - lo) / (hi - lo)).toFixed(1) + "%"; };
+    r = psAdd(c, "div", "wr-row"); psAdd(psAdd(r, "div"), "b", "", reachBeat(b));
+    t = psAdd(r, "div", "wr-trk"); t.setAttribute("aria-hidden", "true"); t.style.margin = "14px 0 12px"; psAdd(t, "i").style.width = at(b.you); psAdd(t, "i", "wr-need").style.left = at(b.need); psAdd(t, "i", "wr-you").style.left = at(b.you);
+    psAdd(r, "small", "", "You're at " + b.you.toFixed(1) + ", and the line is " + b.need + ". Last year ended at " + b.was.toFixed(1) + ".");
+  }
+  m.career.forEach(function(q){
+    r = psAdd(c, "div", "wr-row"); t = psAdd(r, "div"); psAdd(t, "b", "", q.name); psAdd(t, "span", "", q.now + " of " + q.goal);
+    psAdd(psAdd(r, "div", "wr-trk"), "i").style.width = (100 * q.now / q.goal).toFixed(1) + "%"; psAdd(r, "small", "", q.sub);
+  });
+  if (m.done){ r = psAdd(c, "div", "wr-row wr-done"); r.innerHTML = ""; t = psAdd(r, "i", "", "✓"); t.setAttribute("aria-hidden", "true"); t = psAdd(r, "span"); psAdd(t, "b", "", "Reached: "); t.appendChild(document.createTextNode(m.done.v + ", your best " + m.done.what + " yet, " + psDate(m.done.w.it.h).replace(/, \d+$/, ""))); }
+}
 function scoreBins(games){
   var bins = [{ l: "275–300", lo: 275, hi: 301 }];
   for (var b = 250; b >= 100; b -= 25) bins.push({ l: b + "–" + (b + 24), lo: b, hi: b + 25 });
@@ -4276,12 +4335,7 @@ function renderSeasonPage(){
     });
   });
 
-  var m = pinMilestone(all), goal = m.goal, left = m.left, n = Math.max(1, Math.round(left / (cur.st.pins / cur.weeks.length)));
-  c = psCard("Next milestone");
-  psAdd(c, "div", "stat-lg", goal.toLocaleString() + " pins");
-  var bar = psAdd(c, "div", "hbar"); bar.setAttribute("aria-hidden", "true");
-  psAdd(psAdd(bar, "span", "trk"), "span", "fill").style.width = (100 * all.pins / goal).toFixed(1) + "%";
-  psAdd(c, "p", "card-note", "You're at " + all.pins.toLocaleString() + ", with " + left.toLocaleString() + " to go. About " + plural(n, "league night") + " at this season's average.");
+  renderReach(withinReach(cur, prev, past));
 }
 function psAvgChart(cur, prev){
   var a = seasonRun(cur), b = seasonRun(prev), v = a.concat(b).map(function(q){ return q.y; }), lo = Math.floor(Math.min.apply(null, v) / 10) * 10, hi = Math.ceil(Math.max.apply(null, v) / 10) * 10;
@@ -7103,7 +7157,7 @@ function seasonParts(page){
   }
   var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past), ph = seasonHalves(prev);
   return [["seasons", "Season by season"], ["avg", "Average, week by week"]].concat(samePoint(cur, prev) ? [["same", "Same point, " + prev.label]] : [], seasonSpread(cur, prev, "games") ? [["spreadG", "Game spread"]] : [], seasonSpread(cur, prev, "series") ? [["spreadS", "Series spread"]] : [],
-    ph && ph.a.games.length && ph.b.games.length ? [["half", "The second half"]] : [], [["best", "Best games and series"], ["milestone", "Next milestone"]]);
+    ph && ph.a.games.length && ph.b.games.length ? [["half", "The second half"]] : [], [["best", "Best games and series"], ["milestone", "Within reach"]]);
 }
 function buildSeasonSheet(page, opts){
   var W = 800, P = 40, IW = W - 2 * P, y = 0, out = [], breaks = [];
@@ -7239,10 +7293,12 @@ function buildSeasonSheet(page, opts){
       });
     }
     if (opts.milestone){
-      var m = pinMilestone(all);
-      heading("Next milestone");
-      y += 26; text(P, y, m.goal.toLocaleString() + " pins", 20, 700); text(W - P, y, all.pins.toLocaleString() + " so far · " + m.left.toLocaleString() + " to go", 13, 400, MUTE, "end");
-      y += 12; rect(P, y, IW, 10, "#eeece2", 5); rect(P, y, IW * all.pins / m.goal, 10, BLUE, 5); y += 14;
+      var m = withinReach(cur, prev, past), big = function(t, sub){ y += 26; text(P, y, t, 16, 700); if (sub){ y += 19; text(P, y, sub, 13, 400, MUTE); } };
+      heading("Within reach");
+      if (m.top) big("Next league night: " + m.top.t, m.top.s);
+      if (m.beat) big(reachBeat(m.beat), "At " + m.beat.you.toFixed(1) + " now. Last year ended at " + m.beat.was.toFixed(1) + ".");
+      m.career.forEach(function(q){ big(q.name + ": " + q.now + " of " + q.goal, q.sub); });
+      if (m.done) big("Reached: " + m.done.v + ", your best " + m.done.what + " yet", psDate(m.done.w.it.h));
     }
   } else {
     var st = d.st, hv = seasonHalves(d), mk = bowlerMarks(), low = Math.min.apply(null, st.games);
