@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 04:04">
+<meta name="bb-version" content="2026-12-19 07:16">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -573,7 +573,7 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ss-bars { position: relative; height: 22px; } .ss-bars i { position: absolute; left: 0; height: 13px; border-radius: 4px; }
 .ss-then { top: 9px; background: #c3bda9; } .ss-now { top: 0; background: var(--bar, #2f6fed); } .ss-bars .ss-now { box-shadow: 0 0 0 1.5px #fff; }
 .ss-pace { top: 0; background: repeating-linear-gradient(115deg, var(--bar, #2f6fed) 0 2px, #fff 2px 6px); } .ss-bars .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); box-shadow: 0 0 0 1.5px #fff; } .ss-pace + .ss-now { box-shadow: none; }
-.ss-head .ss-key { grid-column: 1 / 3; justify-content: flex-start; } .ss-head .ss-key i { width: 18px; box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); }
+.ss-head .ss-key { grid-column: 1 / 3; justify-content: flex-start; } .ss-head .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); } .ss-fc .ss-row { grid-template-columns: 60px minmax(0, 1fr) 66px 54px; }
 .ss-story { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: #1a1a1a; }
 .ss-chase { border-top: 1px solid #ece9df; margin-top: 14px; padding-top: 12px; font-size: 14px; color: #1a1a1a; } .ss-chase > div:first-child { display: flex; justify-content: space-between; }
 .ss-chase .trk { height: 10px; border-radius: 5px; background: #e4e0d3; margin: 8px 0; overflow: hidden; } .ss-chase .trk i { display: block; height: 10px; border-radius: 5px; background: var(--bar, #2f6fed); } .ss-chase p { margin: 0; font-size: 14px; color: #1a1a1a; }
@@ -4123,10 +4123,20 @@ function seasonSpread(cur, prev, kind){
   var same = { now: count(now), then: count(then), n: now.length, m: then.length }, whole = { now: count(now), then: count(all), n: now.length, m: all.length };
   // where the season ends if the rest goes like the weeks so far; not before Week 5, and not once it's over
   var weeks = Number(cur.l.weeks) || 0, pace = cur.last >= 5 && weeks > cur.last ? weeks / cur.last : null;
-  if (pace) whole.pace = whole.now.map(function(x){ return x * pace; });
   // the story: good is the bowler's own mark, low is the bottom quarter or so of both seasons
   var sorted = every.slice().sort(function(x, y){ return x - y; }), low = Math.min(mark - step, at(sorted[Math.floor(sorted.length / 4)]));
-  var under = function(v){ return v.length - psCount(v, low); }, one = g ? "game" : "series", many = g ? "games" : "series", mid = function(v){ var q = v.slice().sort(function(x, y){ return x - y; }), h = Math.floor(q.length / 2); return Math.round(q.length % 2 ? q[h] : (q[h - 1] + q[h]) / 2); };
+  var under = function(v){ return v.length - psCount(v, low); }, paceGood = pace && Math.round(a * pace), paceLow = pace && Math.round(under(now) * pace);
+  // the forecast for each range, in whole games. Rounded so the good and low ranges add up to the story's numbers
+  // and all of them to the season's games (largest remainders first).
+  if (pace){
+    whole.pace = bins.map(function(){ return 0; });
+    [[function(x){ return x.lo >= mark; }, paceGood], [function(x){ return x.lo < low; }, paceLow], [function(x){ return x.lo < mark && x.lo >= low; }, Math.round(now.length * pace) - paceGood - paceLow]].forEach(function(q){
+      var ix = bins.map(function(x, i){ return i; }).filter(function(i){ return q[0](bins[i]) && whole.now[i]; }), spare = q[1];
+      ix.forEach(function(i){ whole.pace[i] = Math.floor(whole.now[i] * pace); spare -= whole.pace[i]; });
+      ix.sort(function(i, j){ return (whole.now[j] * pace) % 1 - (whole.now[i] * pace) % 1; }).slice(0, Math.max(0, spare)).forEach(function(i){ whole.pace[i]++; });
+    });
+  }
+  var one = g ? "game" : "series", many = g ? "games" : "series", mid = function(v){ var q = v.slice().sort(function(x, y){ return x - y; }), h = Math.floor(q.length / 2); return Math.round(q.length % 2 ? q[h] : (q[h - 1] + q[h]) / 2); };
   same.story = (function(){
     // last season's counts scaled to this season's number of games, so a missed night doesn't look like a drop
     var k = now.length / then.length, need = Math.max(g ? 3 : 2, now.length * 0.07), dir = function(x, y){ var q = x - y * k; return q >= need ? 1 : (q <= -need ? -1 : 0); };
@@ -4146,7 +4156,7 @@ function seasonSpread(cur, prev, kind){
   })();
   whole.story = (function(){
     if (!pace) return weeks > cur.last ? { head: "It's early.", text: "Your pace for the season shows up after Week 5." } : null;
-    var pg = Math.round(a * pace), pl = Math.round(under(now) * pace);
+    var pg = paceGood, pl = paceLow;
     return { head: pg > b2 ? "On pace for more big " + many + " than last year." : (pg === b2 ? "On pace to match last year's big " + many + "." : "On pace for fewer big " + many + " than last year."),
       text: "You'd finish with " + (pg ? "about " + pg : "none") + " at " + mark + " or better, against " + b2 + (pl > 2 || under(all) > 2 ? ", and " + (pl ? "about " + pl : "none") + " under " + low + ", against " + under(all) : "") + "." };
   })();
@@ -4161,21 +4171,22 @@ function renderSpreadCards(cur, prev){
     var v = d[spreadView], mx = Math.max.apply(null, v.now.concat(v.then, v.pace || [])) || 1, same = spreadView === "same";
     while (c.childNodes.length > 1) c.removeChild(c.lastChild);
     var seg = psAdd(c, "div", "ss-seg");
-    [["same", d.sameLabel], ["all", "Season totals"]].forEach(function(o){
+    [["same", d.sameLabel], ["all", "Full season"]].forEach(function(o){
       var b = psAdd(seg, "button", "", o[1]); b.type = "button"; b.setAttribute("aria-pressed", String(spreadView === o[0])); b.dataset.view = o[0];
       b.addEventListener("click", function(){ if (spreadView === o[0]) return; spreadView = o[0]; renderSpreadCards(cur, prev); document.querySelector("#" + k[1] + ' [data-view="' + o[0] + '"]').focus({ preventScroll: true }); });
     });
     if (v.story){ var sy = psAdd(c, "p", "ss-story"); psAdd(sy, "b", "", v.story.head); sy.appendChild(document.createTextNode(" " + v.story.text)); }
+    c.classList.toggle("ss-fc", !!v.pace);
     var h = psAdd(c, "div", "ss-row ss-head"), key = psAdd(h, "span", "ss-key");
-    if (v.pace){ psAdd(key, "i", "ss-pace"); key.appendChild(document.createTextNode("At this pace")); }
-    [["ss-now", same ? "Now" : "So far"], ["ss-then", same ? "Then" : "Last yr"]].forEach(function(q){ var x = psAdd(h, "span"); psAdd(x, "i", q[0]); x.appendChild(document.createTextNode(q[1])); });
+    if (v.pace){ psAdd(key, "i", "ss-now"); key.appendChild(document.createTextNode("So far")); }
+    [[v.pace ? "ss-pace" : "ss-now", same ? "Now" : (v.pace ? "Forecast" : "So far")], ["ss-then", same ? "Then" : "Last yr"]].forEach(function(q){ var x = psAdd(h, "span"); psAdd(x, "i", q[0]); x.appendChild(document.createTextNode(q[1])); });
     d.bins.forEach(function(x, i){
       var r = psAdd(c, "div", "ss-row"); psAdd(r, "span", "", x.l);
       var bars = psAdd(r, "div", "ss-bars");
       if (v.then[i]) psAdd(bars, "i", "ss-then").style.width = (98 * v.then[i] / mx).toFixed(1) + "%";
       if (v.pace && v.now[i]) psAdd(bars, "i", "ss-pace").style.width = (98 * v.pace[i] / mx).toFixed(1) + "%";
       if (v.now[i]) psAdd(bars, "i", "ss-now").style.width = (98 * v.now[i] / mx).toFixed(1) + "%";
-      psAdd(r, "b", "", v.now[i]); psAdd(r, "span", "", v.then[i]);
+      psAdd(r, "b", "", (v.pace || v.now)[i]); psAdd(r, "span", "", v.then[i]);
     });
     if (same && v.n !== v.m) psAdd(c, "p", "card-note", plCount(v.n, d.what) + " now, " + v.m + " then.");
     if (!same && d.chase){
@@ -7190,21 +7201,21 @@ function buildSeasonSheet(page, opts){
       heading(k[2]);
       out.push('<defs><pattern id="ss-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><rect width="6" height="6" fill="#ffffff"/><rect width="2" height="6" fill="' + BLUE + '"/></pattern></defs>');
       var colW = (IW - 48) / 2, y0 = y;
-      [["same", sd.sameLabel, "Now", "Then"], ["all", "Season totals", "So far", "Last yr"]].forEach(function(v2, ci){
+      [["same", sd.sameLabel, "Now", "Then"], ["all", "Full season", sd.all.pace ? "Forecast" : "So far", "Last yr"]].forEach(function(v2, ci){
         var x = P + ci * (colW + 48), v = sd[v2[0]], mx = Math.max.apply(null, v.now.concat(v.then, v.pace || [])) || 1, tx = x + 66, tw = colW - 66 - 104, yy = y0 + 20;
         text(x, yy, v2[1], 14, 700);
-        var head = function(t, right, fill){ text(right, yy, t, 12, 400, MUTE, "end"); rect(right - ({ "Now": 26, "Then": 29, "So far": 36 }[t] || 42) - 14, yy - 9, 9, 9, fill, 3); };
-        head(v2[2], x + colW - 62, BLUE); head(v2[3], x + colW, "#c3bda9"); yy += 6;
+        var head = function(t, right, fill){ text(right, yy, t, 12, 400, MUTE, "end"); rect(right - ({ "Now": 26, "Then": 29, "So far": 36, "Forecast": 50 }[t] || 42) - 14, yy - 9, 9, 9, fill, 3); };
+        head(v2[2], x + colW - 62, v.pace ? "url(#ss-hatch)" : BLUE); head(v2[3], x + colW, "#c3bda9"); yy += 6;
         sd.bins.forEach(function(b3, i){
           text(x, yy + 16, b3.l, 13, 400, MUTE);
           if (v.then[i]) rect(tx, yy + 11, Math.max(3, tw * v.then[i] / mx), 12, "#c3bda9", 4);
           if (v.now[i]){ var pw = v.pace ? tw * v.pace[i] / mx : 0; rect(tx - 1.5, yy + 0.5, Math.max(3, pw, tw * v.now[i] / mx) + 3, 15, "#ffffff", 5);
             if (pw) out.push('<rect x="' + (tx + 0.5) + '" y="' + (yy + 2.5) + '" width="' + Math.max(2, pw - 1).toFixed(1) + '" height="11" rx="4" fill="url(#ss-hatch)" stroke="' + BLUE + '"/>'); rect(tx, yy + 2, Math.max(3, tw * v.now[i] / mx), 12, BLUE, 4); }
-          text(x + colW - 62, yy + 16, v.now[i], 13, 700, INK, "end"); text(x + colW, yy + 16, v.then[i], 13, 400, MUTE, "end"); yy += 24;
+          text(x + colW - 62, yy + 16, (v.pace || v.now)[i], 13, 700, INK, "end"); text(x + colW, yy + 16, v.then[i], 13, 400, MUTE, "end"); yy += 24;
         });
         y = Math.max(y, yy);
       });
-      [[sd.sameLabel, sd.same.story], ["Season totals" + (sd.all.pace ? " (stripes show your pace)" : ""), sd.all.story]].forEach(function(q){
+      [[sd.sameLabel, sd.same.story], ["Full season" + (sd.all.pace ? " (solid is so far, stripes are the forecast)" : ""), sd.all.story]].forEach(function(q){
         if (!q[1]) return;
         var ln = "", first = true; (q[0] + ": " + q[1].head + " " + q[1].text).split(" ").forEach(function(w2){ if ((ln + " " + w2).length > 112){ y += first ? 22 : 18; first = false; text(P, y, ln, 13, 400, INK); ln = w2; } else ln = ln ? ln + " " + w2 : w2; });
         y += first ? 22 : 18; text(P, y, ln, 13, 400, INK); y += 2;
