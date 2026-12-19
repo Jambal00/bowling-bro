@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-18 17:53">
+<meta name="bb-version" content="2026-12-18 18:03">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4046,8 +4046,10 @@ function samePoint(cur, prev){
     df = Math.round(df * 10) / 10;
     return [name, f(a), f(b), { t: df ? (df > 0 ? "+" : "−") + f(Math.abs(df)) : "even", cls: df > 0 ? "up" : (df < 0 ? "down" : "") }];
   };
+  // a mark not reached in either season is something to aim for, not a tie
+  var mk = bowlerMarks(), mark = function(what, min, a, b){ var x = row(min + "+ " + what, psCount(a, min), psCount(b, min)); if (!psCount(a, min) && !psCount(b, min)) x[3] = { t: "next up", cls: "" }; return x; };
   var out = { met: 0, won: 0, rows: [row("Average", now.avg, was.avg, 1), row("Total pins", now.pins, was.pins), row("High game", now.highGame, was.highGame), row("High series", now.highSeries, was.highSeries),
-    row("200 games", psCount(now.games, 200), psCount(was.games, 200)), row("600 series", psCount(now.totals, 600), psCount(was.totals, 600)),
+    mark("games", mk.game, now.games, was.games), mark("games", mk.gameBig, now.games, was.games), mark("series", mk.series, now.totals, was.totals), mark("series", mk.seriesBig, now.totals, was.totals),
     row("Game 1 avg", byG(cur.weeks, 0), byG(then, 0), 1), row("Game 2 avg", byG(cur.weeks, 1), byG(then, 1), 1), row("Game 3 avg", byG(cur.weeks, 2), byG(then, 2), 1)].filter(Boolean) };
   cur.weeks.forEach(function(w){ var o = then.filter(function(x){ return x.wk === w.wk; })[0]; if (o){ out.met++; if (w.total > o.total) out.won++; } });
   return out;
@@ -4066,6 +4068,23 @@ function scoreBins(games){
   return bins;
 }
 function psCount(list, min){ return list.filter(function(x){ return x >= min; }).length; }
+// The scores worth counting for this bowler, in place of 200 and 600 for everyone: game and series are
+// reached fairly often (about 1 game in 4, 1 series in 8); gameBig and seriesBig are the highest reached,
+// or the next one up when the bowler hasn't been past the first. They come from every league night, and the
+// current season can raise them on its own once it has 5 nights, so they climb as the bowler improves.
+function bowlerMarks(){
+  var out = { game: 200, gameBig: 250, series: 600, seriesBig: 700 }, cur = seasonData(currentSeasonId()).weeks, all = [].concat.apply(cur, pastSeasons().map(function(d){ return d.weeks; }));
+  function often(v, step, share){ var m = 0; for (var k = step; psCount(v, k) >= Math.max(1, v.length * share); k += step) m = k; return m; }
+  function set(key, step, share, top, pick){
+    var v = pick(all), m = often(v, step, share); if (v.length < 3) return;
+    if (cur.length >= 5) m = Math.max(m, often(pick(cur), step, share));
+    m = Math.max(step, m); out[key] = m;
+    out[key + "Big"] = Math.min(top, Math.max(m + step, Math.floor(Math.max.apply(null, v) / step) * step));
+  }
+  set("game", 25, 1 / 4, 300, function(ws){ return [].concat.apply([], ws.map(function(w){ return w.sc; })); });
+  set("series", 100, 1 / 8, 900, function(ws){ return ws.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }); });
+  return out;
+}
 function renderSeasonPage(){
   var body = document.getElementById("season-body"), past = pastSeasons();
   body.innerHTML = "";
@@ -4095,6 +4114,7 @@ function renderSeasonPage(){
   if (sp){
     c = psCard("Same point, " + prev.label);
     psTable(c, ["After " + plural(cur.last, "week"), "Now", "Then", "Change"], sp.rows);
+    psAdd(c, "p", "card-note", "The game and series marks fit your own scores, and they move up as you do.");
     if (sp.met) psAdd(c, "p", "card-note", "You beat the same week's series " + sp.won + " of " + plural(sp.met, "time") + ".");
   }
 
@@ -4144,16 +4164,16 @@ function psAvgChart(cur, prev){
   return box;
 }
 function renderOneSeason(d){
-  var body = document.getElementById("season-body"), st = d.st, h = seasonHalves(d), c;
+  var body = document.getElementById("season-body"), st = d.st, h = seasonHalves(d), mk = bowlerMarks(), c;
   var info = psAdd(body, "div", "ps-info"); psAdd(info, "b", "", "Finished season.");
   info.appendChild(document.createTextNode((d.l.note ? " " + d.l.note : "") + (st.shots ? "" : " No shot stats for this one.")));
   c = psCard(d.l.name);
   psStats(c, [["Average", st.avg.toFixed(1)], ["High game", st.highGame], ["High series", st.highSeries], ["Total pins", st.pins.toLocaleString()], ["Games", st.games.length], ["League nights", d.weeks.length],
-    ["200 games", psCount(st.games, 200)], ["600 series", psCount(st.totals, 600)], ["Low game", Math.min.apply(null, st.games)]]);
+    [mk.game + "+ games", psCount(st.games, mk.game)], [mk.series + "+ series", psCount(st.totals, mk.series)], ["Low game", Math.min.apply(null, st.games)]]);
   if (h && h.a.games.length && h.b.games.length){
     c = psCard("First half, second half");
-    var hr = function(n, s){ return [n, s.avg.toFixed(1), s.highGame, s.highSeries, psCount(s.games, 200)]; };
-    psTable(c, ["", "Avg", "High game", "High series", "200s"], [hr("Weeks 1–" + h.at, h.a), hr("Weeks " + (h.at + 1) + "–" + d.last, h.b)]);
+    var hr = function(n, s){ return [n, s.avg.toFixed(1), s.highGame, s.highSeries, psCount(s.games, mk.game)]; };
+    psTable(c, ["", "Avg", "High game", "High series", mk.game + "+"], [hr("Weeks 1–" + h.at, h.a), hr("Weeks " + (h.at + 1) + "–" + d.last, h.b)]);
     var df = Number(h.b.avg.toFixed(1)) - Number(h.a.avg.toFixed(1));
     psAdd(c, "p", "card-note", Math.abs(df) < 0.05 ? "The same average in both halves." : "Your average " + (df > 0 ? "rose " : "dropped ") + Math.abs(df).toFixed(1) + " pins in the second half.");
   }
@@ -4166,18 +4186,18 @@ function renderOneSeason(d){
   var tot = d.weeks.map(function(w){ return w.total; }), lo = Math.max(0, Math.floor((Math.min.apply(null, tot) - 50) / 50) * 50), hi = Math.max.apply(null, tot), bw = 334 / d.last;
   var svg = svgEl("svg", { viewBox: "0 0 334 172", role: "img", "aria-label": "Series for each week, from " + Math.min.apply(null, tot) + " to " + hi }); svg.style.cssText = "display:block;width:100%;height:auto;";
   d.weeks.forEach(function(w){
-    var ht = Math.max(2, (w.total - lo) / ((hi - lo) || 1) * 130), x = (w.wk - 1) * bw, big = w.total >= 600;
+    var ht = Math.max(2, (w.total - lo) / ((hi - lo) || 1) * 130), x = (w.wk - 1) * bw, big = w.total >= mk.series;
     svg.appendChild(svgEl("rect", { x: x + bw * 0.12, y: 152 - ht, width: bw * 0.76, height: ht, rx: Math.min(2, bw / 4), style: "fill:" + (big ? "var(--bar2, #e8833a)" : "var(--bar, #2f6fed)") }));
     if (w.total === hi) svg.appendChild(svgEl("text", { x: Math.min(322, Math.max(12, x + bw / 2)), y: 147 - ht, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#1a1a1a" }, w.total));
   });
   for (var k = 1; k <= d.last; k += (k === 1 && d.last > 8 ? 4 : (d.last > 8 ? 5 : 1))) svg.appendChild(svgEl("text", { x: Math.min(327, Math.max(5, (k - 0.5) * bw)), y: 168, "text-anchor": "middle", "font-size": 11, fill: "#5b5b5b" }, k));
   c.appendChild(svg);
   var low = d.weeks.reduce(function(m, w){ return w.total < m.total ? w : m; });
-  psAdd(c, "p", "card-note", "Highlighted weeks are 600 or better. Bars start at " + lo + " so the differences show. Low was " + low.total + ", in Week " + low.wk + ".");
+  psAdd(c, "p", "card-note", (psCount(tot, mk.series) ? "Highlighted weeks are " + mk.series + " or better. " : "") + "Bars start at " + lo + " so the differences show. Low was " + low.total + ", in Week " + low.wk + ".");
   c = psCard("Your score spread");
   var bins = scoreBins(st.games);
   var mx = Math.max.apply(null, bins.map(function(x){ return x.n; }));
-  bins.forEach(function(x){ var r = psAdd(c, "div", "hbar sp-row"); psAdd(r, "span", "lab", x.l); psAdd(psAdd(r, "span", "trk"), "span", "fill" + (x.lo >= 200 ? " low" : "")).style.width = Math.round(100 * x.n / mx) + "%"; psAdd(r, "b", "", x.n || ""); });
+  bins.forEach(function(x){ var r = psAdd(c, "div", "hbar sp-row"); psAdd(r, "span", "lab", x.l); psAdd(psAdd(r, "span", "trk"), "span", "fill" + (x.lo >= mk.game ? " low" : "")).style.width = Math.round(100 * x.n / mx) + "%"; psAdd(r, "b", "", x.n || ""); });
   if (st.shots){
     c = psCard("Shot stats");
     var A = st.shots;
@@ -5854,7 +5874,7 @@ function fillGoalInputs(force){
     var customs = GL.filter(isCustomGoal);
     var ch = document.createElement("div"); ch.className = "goal-group"; ch.textContent = "More scoring goals"; holder.appendChild(ch);
     var cn = document.createElement("p"); cn.className = "goal-group-note";
-    cn.textContent = customs.length ? "Goals built around a score you choose." : "Optional. For example, 50% of games at 200 or better, or one 700 series.";
+    cn.textContent = customs.length ? "Goals built around a score you choose." : "Optional. For example, " + (function(m){ return "50% of games at " + m.game + " or better, or one " + m.seriesBig + " series."; })(bowlerMarks());
     holder.appendChild(cn);
     var shown = 0;
     GL.forEach(function(g, idx){
@@ -6153,10 +6173,10 @@ function renderStatsExtras(items){
     for (var b0 = 100; b0 < 275; b0 += 25) bins.push({ l: b0 + "–" + (b0 + 24), lo: b0, hi: b0 + 25 });
     bins.push({ l: "275–300", lo: 275, hi: 301 });
     bins.forEach(function(x){ x.n = games.filter(function(g){ return g >= x.lo && g < x.hi; }).length; });
-    var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1;
+    var mx = Math.max.apply(null, bins.map(function(x){ return x.n; })) || 1, goodGame = bowlerMarks().game;
     bins.slice().reverse().forEach(function(x){
       var r = add(sp, "div", "hbar sp-row"); add(r, "span", "lab", x.l);
-      var f = add(add(r, "span", "trk"), "span", "fill" + (x.lo >= 200 ? " low" : ""));
+      var f = add(add(r, "span", "trk"), "span", "fill" + (x.lo >= goodGame ? " low" : ""));
       f.style.width = x.n ? Math.round(100 * x.n / mx) + "%" : "0";
       add(r, "b", "", x.n || "");
     });
@@ -6580,13 +6600,13 @@ function buildStatsSheet(opts){
         // from 275–300 down to the lowest range bowled
         var lastI = -1; dbins.forEach(function(x, i){ if (x.n) lastI = i; });
         dbins = dbins.slice(0, lastI + 1);
-        var dmx = Math.max.apply(null, dbins.map(function(x){ return x.n; })) || 1;
+        var dmx = Math.max.apply(null, dbins.map(function(x){ return x.n; })) || 1, goodGame = bowlerMarks().game;
         heading("Game distribution");
         var dLab = 90, dNum = 90, dTrk = IW - dLab - dNum;
         dbins.forEach(function(x){
           y += 26; text(P, y, x.l, 13, 400);
           rect(P + dLab, y - 11, dTrk, 12, "#eeece2", 4);
-          if (x.n) rect(P + dLab, y - 11, Math.max(3, dTrk * x.n / dmx), 12, x.lo >= 200 ? "#2e8b57" : BLUE, 4);
+          if (x.n) rect(P + dLab, y - 11, Math.max(3, dTrk * x.n / dmx), 12, x.lo >= goodGame ? "#2e8b57" : BLUE, 4);
           text(P + dLab + dTrk + 30, y, x.n || "", 13, 700, INK, "end");
           text(W - P, y, x.n ? Math.round(100 * x.n / allSc.length) + "%" : "", 12, 400, MUTE, "end");
         });
@@ -7054,14 +7074,14 @@ function buildSeasonSheet(page, opts){
       y += 12; rect(P, y, IW, 10, "#eeece2", 5); rect(P, y, IW * all.pins / m.goal, 10, BLUE, 5); y += 14;
     }
   } else {
-    var st = d.st, hv = seasonHalves(d), low = Math.min.apply(null, st.games);
+    var st = d.st, hv = seasonHalves(d), mk = bowlerMarks(), low = Math.min.apply(null, st.games);
     if (opts.totals){
       heading("Season totals");
-      tiles([["Average", st.avg.toFixed(1)], ["High game", st.highGame], ["High series", st.highSeries], ["Total pins", st.pins.toLocaleString()], ["Games", st.games.length], ["League nights", d.weeks.length], ["200 games", psCount(st.games, 200)], ["600 series", psCount(st.totals, 600)]], 4);
+      tiles([["Average", st.avg.toFixed(1)], ["High game", st.highGame], ["High series", st.highSeries], ["Total pins", st.pins.toLocaleString()], ["Games", st.games.length], ["League nights", d.weeks.length], [mk.game + "+ games", psCount(st.games, mk.game)], [mk.series + "+ series", psCount(st.totals, mk.series)]], 4);
     }
     if (opts.halves && hv && hv.a.games.length && hv.b.games.length){
       heading("First half, second half");
-      table(["", "Average", "High game", "High series", "200 games"], [["Weeks 1–" + hv.at, hv.a], ["Weeks " + (hv.at + 1) + "–" + d.last, hv.b]].map(function(r){ return [r[0], r[1].avg.toFixed(1), r[1].highGame, r[1].highSeries, psCount(r[1].games, 200)]; }), 1);
+      table(["", "Average", "High game", "High series", mk.game + "+ games"], [["Weeks 1–" + hv.at, hv.a], ["Weeks " + (hv.at + 1) + "–" + d.last, hv.b]].map(function(r){ return [r[0], r[1].avg.toFixed(1), r[1].highGame, r[1].highSeries, psCount(r[1].games, mk.game)]; }), 1);
     }
     var gls = goalsFor(d.l.id), gA = goalAverage(gls), gS = goalSpread(gls), goalRef = gA === null ? [] : [{ v: gA, t: "goal " + fmtNum(gA), c: GREEN }];
     if (d.weeks.length > 1){
@@ -7084,14 +7104,14 @@ function buildSeasonSheet(page, opts){
     if (opts.series){
       heading("Series by week");
       var tot = d.weeks.map(function(w){ return w.total; }), mx = Math.max.apply(null, tot), mn = Math.min.apply(null, tot), base = Math.max(0, Math.floor((mn - 50) / 50) * 50), bt = y + 26, bh = 150, bw = IW / d.last;
-      d.weeks.forEach(function(w){ var ht = Math.max(2, (w.total - base) / ((mx - base) || 1) * bh), bx = P + (w.wk - 1) * bw; rect(bx + bw * 0.12, bt + bh - ht, bw * 0.76, ht, w.total >= 600 ? ORANGE : BLUE, 2); if (w.total >= 600) text(bx + bw / 2, bt + bh - ht - 5, w.total, 11, 700, INK, "middle"); });
+      d.weeks.forEach(function(w){ var ht = Math.max(2, (w.total - base) / ((mx - base) || 1) * bh), bx = P + (w.wk - 1) * bw; rect(bx + bw * 0.12, bt + bh - ht, bw * 0.76, ht, w.total >= mk.series ? ORANGE : BLUE, 2); if (w.total >= mk.series) text(bx + bw / 2, bt + bh - ht - 5, w.total, 11, 700, INK, "middle"); });
       axis(d.last, function(k){ return P + (k - 0.5) * bw; }, bt + bh + 16); y = bt + bh + 18;
-      note((psCount(tot, 600) ? "Orange is 600 or better. " : "") + "Bars start at " + base + ". Low " + mn + ", high " + mx + ".");
+      note((psCount(tot, mk.series) ? "Orange is " + mk.series + " or better. " : "") + "Bars start at " + base + ". Low " + mn + ", high " + mx + ".");
     }
     if (opts.spread){
       heading("Score spread");
       var bins = scoreBins(st.games), bmx = Math.max.apply(null, bins.map(function(x){ return x.n; })), used = bins.map(function(x){ return !!x.n; }).lastIndexOf(true), trk = IW - 180;
-      bins.slice(0, used + 1).forEach(function(x){ y += 26; text(P, y, x.l, 13); rect(P + 90, y - 11, trk, 12, "#eeece2", 4); if (x.n) rect(P + 90, y - 11, Math.max(3, trk * x.n / bmx), 12, x.lo >= 200 ? "#2e8b57" : BLUE, 4); text(P + 90 + trk + 30, y, x.n || "", 13, 700, INK, "end"); text(W - P, y, x.n ? Math.round(100 * x.n / st.games.length) + "%" : "", 12, 400, MUTE, "end"); });
+      bins.slice(0, used + 1).forEach(function(x){ y += 26; text(P, y, x.l, 13); rect(P + 90, y - 11, trk, 12, "#eeece2", 4); if (x.n) rect(P + 90, y - 11, Math.max(3, trk * x.n / bmx), 12, x.lo >= mk.game ? "#2e8b57" : BLUE, 4); text(P + 90 + trk + 30, y, x.n || "", 13, 700, INK, "end"); text(W - P, y, x.n ? Math.round(100 * x.n / st.games.length) + "%" : "", 12, 400, MUTE, "end"); });
       note(plural(st.games.length, "game") + " · low " + low + " · high " + st.highGame);
     }
     if (opts.shots && st.shots){
