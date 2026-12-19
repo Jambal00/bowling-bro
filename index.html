@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 01:42">
+<meta name="bb-version" content="2026-12-19 03:17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -559,6 +559,17 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ps-best { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; font-size: 14px; color: #1a1a1a; } .ps-best + .ps-best { border-top: 1px solid #ece9df; }
 .ps-best b { width: 44px; font-size: 18px; } .ps-best span { flex: 1; } .ps-best small { font-size: 13px; color: #5b5b5b; }
 .ps-info { background: #e9eefb; color: #23375f; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.45; margin-bottom: 12px; }
+/* two seasons' scores: this season in front, last season the same thickness peeking out behind it */
+.ss-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eeece2; border-radius: 10px; padding: 4px; }
+.ss-seg button { border: 0; border-radius: 8px; min-height: 40px; padding: 0 4px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #1a1a1a; }
+.ss-seg button[aria-pressed="true"] { background: #fff; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.ss-row { display: grid; grid-template-columns: 60px minmax(0, 1fr) 48px 54px; column-gap: 6px; align-items: center; margin-top: 9px; font-size: 13px; color: #5b5b5b; font-variant-numeric: tabular-nums; }
+.ss-row b, .ss-row > :last-child { text-align: right; } .ss-row b { color: #1a1a1a; } .ss-head { margin-top: 12px; font-size: 12px; }
+.ss-head span { display: flex; align-items: center; justify-content: flex-end; gap: 5px; white-space: nowrap; } .ss-head i { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 3px; }
+.ss-bars { position: relative; height: 22px; } .ss-bars i { position: absolute; left: 0; height: 13px; border-radius: 4px; }
+.ss-then { top: 9px; background: #c3bda9; } .ss-now { top: 0; background: var(--bar, #2f6fed); } .ss-bars .ss-now { box-shadow: 0 0 0 1.5px #fff; }
+.ss-chase { border-top: 1px solid #ece9df; margin-top: 14px; padding-top: 12px; font-size: 14px; color: #1a1a1a; } .ss-chase > div:first-child { display: flex; justify-content: space-between; }
+.ss-chase .trk { height: 10px; border-radius: 5px; background: #e4e0d3; margin: 8px 0; overflow: hidden; } .ss-chase .trk i { display: block; height: 10px; border-radius: 5px; background: var(--bar, #2f6fed); } .ss-chase p { margin: 0; font-size: 14px; color: #1a1a1a; }
 /* leagues: chips for two, a picker and a sheet for three or more */
 .lg-chips { display: flex; gap: 4px; overflow-x: auto; background: var(--seg, var(--chrome, rgba(255,255,255,0.55))); border-radius: 12px; padding: 4px; margin: 0 0 12px; scrollbar-width: none; }
 .lg-chips::-webkit-scrollbar { display: none; }
@@ -4046,13 +4057,54 @@ function samePoint(cur, prev){
     df = Math.round(df * 10) / 10;
     return [name, f(a), f(b), { t: df ? (df > 0 ? "+" : "−") + f(Math.abs(df)) : "even", cls: df > 0 ? "up" : (df < 0 ? "down" : "") }];
   };
-  // a mark not reached in either season is something to aim for, not a tie
-  var mk = bowlerMarks(), mark = function(what, min, a, b){ var x = row(min + "+ " + what, psCount(a, min), psCount(b, min)); if (!psCount(a, min) && !psCount(b, min)) x[3] = { t: "next up", cls: "" }; return x; };
   var out = { met: 0, won: 0, rows: [row("Average", now.avg, was.avg, 1), row("Total pins", now.pins, was.pins), row("High game", now.highGame, was.highGame), row("High series", now.highSeries, was.highSeries),
-    mark("games", mk.game, now.games, was.games), mark("games", mk.gameBig, now.games, was.games), mark("series", mk.series, now.totals, was.totals), mark("series", mk.seriesBig, now.totals, was.totals),
     row("Game 1 avg", byG(cur.weeks, 0), byG(then, 0), 1), row("Game 2 avg", byG(cur.weeks, 1), byG(then, 1), 1), row("Game 3 avg", byG(cur.weeks, 2), byG(then, 2), 1)].filter(Boolean) };
   cur.weeks.forEach(function(w){ var o = then.filter(function(x){ return x.wk === w.wk; })[0]; if (o){ out.met++; if (w.total > o.total) out.won++; } });
   return out;
+}
+// Every game (or series) of two seasons by score range, as real counts: up to the same week, and against all
+// of the earlier season. The chase is the bowler's own mark: how many more it takes to beat last season.
+function seasonSpread(cur, prev, kind){
+  var g = kind === "games", step = g ? 25 : 50, pick = function(ws){ return g ? [].concat.apply([], ws.map(function(w){ return w.sc; })) : ws.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }); };
+  var now = pick(cur.weeks), all = pick(prev.weeks), then = pick(prev.weeks.filter(function(w){ return w.wk <= cur.last; }));
+  if (!now.length || !then.length) return null;
+  var top = g ? 275 : 850, at = function(v){ return Math.min(top, Math.floor(v / step) * step); }, every = now.concat(all), lo = at(Math.min.apply(null, every)), hi = at(Math.max.apply(null, every)), bins = [];
+  for (var b = hi; b >= lo; b -= step) bins.push({ l: b + "–" + (b === top ? (g ? 300 : 900) : b + step - 1), lo: b });
+  var count = function(v){ return bins.map(function(x){ return v.filter(function(q){ return at(q) === x.lo; }).length; }); };
+  var mark = bowlerMarks()[g ? "game" : "series"], a = psCount(now, mark), b2 = psCount(all, mark), left = (Number(cur.l.weeks) || 0) - cur.last, chase = null;
+  if (a || b2) chase = { name: mark + "+ " + (g ? "games" : "series"), now: a, was: b2, more: b2 + 1 - a,
+    text: a > b2 ? ["You've passed last year.", a - b2 > 1 ? " " + (a - b2) + " ahead and counting." : ""] : [(b2 + 1 - a) + " more beats last year" + (left > 0 ? "," : "."), left > 0 ? " with " + plural(left, "week") + " to go." : ""] };
+  return { bins: bins, same: { now: count(now), then: count(then), n: now.length, m: then.length }, all: { now: count(now), then: count(all), n: now.length, m: all.length }, chase: chase, what: g ? "game" : "series",
+    sameLabel: cur.last > 1 ? "First " + cur.last + " weeks" : "First week" };
+}
+function plCount(n, what){ return what === "series" ? n + " series" : plural(n, what); }
+var spreadView = "same";   // both cards switch together
+function renderSpreadCards(cur, prev){
+  [["games", "ss-games"], ["series", "ss-series"]].forEach(function(k){
+    var c = document.getElementById(k[1]), d = seasonSpread(cur, prev, k[0]); if (!c || !d) return;
+    var v = d[spreadView], mx = Math.max.apply(null, v.now.concat(v.then)) || 1, same = spreadView === "same";
+    while (c.childNodes.length > 1) c.removeChild(c.lastChild);
+    var seg = psAdd(c, "div", "ss-seg");
+    [["same", d.sameLabel], ["all", "Season totals"]].forEach(function(o){
+      var b = psAdd(seg, "button", "", o[1]); b.type = "button"; b.setAttribute("aria-pressed", String(spreadView === o[0])); b.dataset.view = o[0];
+      b.addEventListener("click", function(){ if (spreadView === o[0]) return; spreadView = o[0]; renderSpreadCards(cur, prev); document.querySelector("#" + k[1] + ' [data-view="' + o[0] + '"]').focus({ preventScroll: true }); });
+    });
+    var h = psAdd(c, "div", "ss-row ss-head"); psAdd(h, "span"); psAdd(h, "span");
+    [["ss-now", same ? "Now" : "So far"], ["ss-then", same ? "Then" : "Last yr"]].forEach(function(q){ var x = psAdd(h, "span"); psAdd(x, "i", q[0]); x.appendChild(document.createTextNode(q[1])); });
+    d.bins.forEach(function(x, i){
+      var r = psAdd(c, "div", "ss-row"); psAdd(r, "span", "", x.l);
+      var bars = psAdd(r, "div", "ss-bars");
+      if (v.then[i]) psAdd(bars, "i", "ss-then").style.width = (98 * v.then[i] / mx).toFixed(1) + "%";
+      if (v.now[i]) psAdd(bars, "i", "ss-now").style.width = (98 * v.now[i] / mx).toFixed(1) + "%";
+      psAdd(r, "b", "", v.now[i]); psAdd(r, "span", "", v.then[i]);
+    });
+    if (same && v.n !== v.m) psAdd(c, "p", "card-note", plCount(v.n, d.what) + " now, " + v.m + " then.");
+    if (!same && d.chase){
+      var q = d.chase, bx = psAdd(c, "div", "ss-chase"), t = psAdd(bx, "div"); psAdd(t, "b", "", q.name); psAdd(t, "span", "", q.now > q.was ? q.now + (q.was ? ", was " + q.was : "") : q.now + " of " + q.was);
+      psAdd(psAdd(bx, "div", "trk"), "i").style.width = (100 * Math.min(1, q.now / (q.was || 1))).toFixed(1) + "%";
+      var pp = psAdd(bx, "p"); psAdd(pp, "b", "", q.text[0]); if (q.text[1]) pp.appendChild(document.createTextNode(q.text[1]));
+    }
+  });
 }
 function seasonBests(every){
   var games = [], series = [], top = function(l){ return l.sort(function(x, y){ return y.v - x.v; }).slice(0, 5); };
@@ -4114,9 +4166,10 @@ function renderSeasonPage(){
   if (sp){
     c = psCard("Same point, " + prev.label);
     psTable(c, ["After " + plural(cur.last, "week"), "Now", "Then", "Change"], sp.rows);
-    psAdd(c, "p", "card-note", "The game and series marks fit your own scores, and they move up as you do.");
     if (sp.met) psAdd(c, "p", "card-note", "You beat the same week's series " + sp.won + " of " + plural(sp.met, "time") + ".");
   }
+  [["games", "ss-games", "Game spread"], ["series", "ss-series", "Series spread"]].forEach(function(k){ if (seasonSpread(cur, prev, k[0])) psCard(k[2]).id = k[1]; });
+  renderSpreadCards(cur, prev);
 
   var h = seasonHalves(prev), hc = seasonHalves(cur);
   if (h && h.a.games.length && h.b.games.length){
@@ -6949,7 +7002,7 @@ document.getElementById("share-pdf-btn").addEventListener("click", function(){
 
 // ---------- share past seasons ----------
 // The same kind of picture as the stats summary, for Season over season or one finished season.
-var seasonShare = { page: null, sheet: null, opts: { seasons: true, avg: true, same: true, half: true, best: true, milestone: true, totals: true, halves: true, avgWeeks: true, scores: true, consistency: true, series: true, spread: true, shots: true, table: true } };
+var seasonShare = { page: null, sheet: null, opts: { seasons: true, avg: true, same: true, spreadG: true, spreadS: true, half: true, best: true, milestone: true, totals: true, halves: true, avgWeeks: true, scores: true, consistency: true, series: true, spread: true, shots: true, table: true } };
 function seasonParts(page){
   var past = pastSeasons();
   if (page !== "over"){
@@ -6959,7 +7012,7 @@ function seasonParts(page){
       [["series", "Series by week"], ["spread", "Score spread"]], d.st.shots ? [["shots", "Shot stats"]] : [], [["table", "Week by week"]]);
   }
   var cur = seasonData(currentSeasonId()), prev = priorSeason(cur, past), ph = seasonHalves(prev);
-  return [["seasons", "Season by season"], ["avg", "Average, week by week"]].concat(samePoint(cur, prev) ? [["same", "Same point, " + prev.label]] : [],
+  return [["seasons", "Season by season"], ["avg", "Average, week by week"]].concat(samePoint(cur, prev) ? [["same", "Same point, " + prev.label]] : [], seasonSpread(cur, prev, "games") ? [["spreadG", "Game spread"]] : [], seasonSpread(cur, prev, "series") ? [["spreadS", "Series spread"]] : [],
     ph && ph.a.games.length && ph.b.games.length ? [["half", "The second half"]] : [], [["best", "Best games and series"], ["milestone", "Next milestone"]]);
 }
 function buildSeasonSheet(page, opts){
@@ -7052,6 +7105,27 @@ function buildSeasonSheet(page, opts){
       table(["", cur.label, prev.label, "Change"], sp.rows, 1);
       if (sp.met) note("Beat the same week's series " + sp.won + " of " + plural(sp.met, "time") + ".");
     }
+    // both views next to each other: up to the same week, and against all of last season
+    [["spreadG", "games", "Game spread"], ["spreadS", "series", "Series spread"]].forEach(function(k){
+      var sd = opts[k[0]] && seasonSpread(cur, prev, k[1]); if (!sd) return;
+      heading(k[2]);
+      var colW = (IW - 48) / 2, y0 = y;
+      [["same", sd.sameLabel, "Now", "Then"], ["all", "Season totals", "So far", "Last yr"]].forEach(function(v2, ci){
+        var x = P + ci * (colW + 48), v = sd[v2[0]], mx = Math.max.apply(null, v.now.concat(v.then)) || 1, tx = x + 66, tw = colW - 66 - 104, yy = y0 + 20;
+        text(x, yy, v2[1], 14, 700);
+        var head = function(t, right, fill){ text(right, yy, t, 12, 400, MUTE, "end"); rect(right - ({ "Now": 26, "Then": 29, "So far": 36 }[t] || 42) - 14, yy - 9, 9, 9, fill, 3); };
+        head(v2[2], x + colW - 62, BLUE); head(v2[3], x + colW, "#c3bda9"); yy += 6;
+        sd.bins.forEach(function(b3, i){
+          text(x, yy + 16, b3.l, 13, 400, MUTE);
+          if (v.then[i]) rect(tx, yy + 11, Math.max(3, tw * v.then[i] / mx), 12, "#c3bda9", 4);
+          if (v.now[i]){ rect(tx - 1.5, yy + 0.5, Math.max(3, tw * v.now[i] / mx) + 3, 15, "#ffffff", 5); rect(tx, yy + 2, Math.max(3, tw * v.now[i] / mx), 12, BLUE, 4); }
+          text(x + colW - 62, yy + 16, v.now[i], 13, 700, INK, "end"); text(x + colW, yy + 16, v.then[i], 13, 400, MUTE, "end"); yy += 24;
+        });
+        y = Math.max(y, yy);
+      });
+      if (sd.same.n !== sd.same.m) note(sd.sameLabel + ": " + plCount(sd.same.n, sd.what) + " now, " + sd.same.m + " then.");
+      if (sd.chase) note(sd.chase.name + ": " + (sd.chase.now > sd.chase.was ? sd.chase.now + (sd.chase.was ? ", was " + sd.chase.was : "") : sd.chase.now + " of last year's " + sd.chase.was) + ". " + sd.chase.text.join(""));
+    });
     var h = seasonHalves(prev), hc = seasonHalves(cur);
     if (opts.half && h && h.a.games.length && h.b.games.length){
       heading("The second half");
@@ -7126,7 +7200,7 @@ function buildSeasonSheet(page, opts){
     }
     if (d.l.note){ brk(); note(d.l.note); }
   }
-  brk(); y += 40; text(P, y, "Made with Bowling Bro'", 11, 400, MUTE); y += 24;
+  brk(); y += 24; text(P, y, "Made with Bowling Bro'", 11, 400, MUTE); y += 14;
   var H = Math.ceil(y);
   return { svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif"><rect width="' + W + '" height="' + H + '" fill="#ffffff"/>' + out.join("") + '</svg>', width: W, height: H, breaks: breaks };
 }
