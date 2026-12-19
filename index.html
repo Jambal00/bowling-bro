@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 07:41">
+<meta name="bb-version" content="2026-12-19 17:04">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -575,6 +575,22 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ss-pace { top: 0; background: repeating-linear-gradient(115deg, var(--bar, #2f6fed) 0 2px, #fff 2px 6px); } .ss-bars .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); box-shadow: 0 0 0 1.5px #fff; } .ss-pace + .ss-now { box-shadow: none; }
 .ss-head .ss-key { grid-column: 1 / 3; justify-content: flex-start; } .ss-head .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); } .ss-fc .ss-row { grid-template-columns: 60px minmax(0, 1fr) 66px 54px; }
 .ss-story { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: #1a1a1a; }
+/* Coach */
+.co-job { border-radius: 14px; padding: 16px; margin-bottom: 12px; background: #fdf3d6; color: #1a1a1a; } .co-job span { display: block; font-size: 13px; font-weight: 600; color: #6b4d0c; } .co-job b { display: block; font-size: 21px; line-height: 1.25; margin-top: 3px; } .co-job p { margin: 6px 0 0; font-size: 14px; color: inherit; }
+.co-avg { display: flex; align-items: baseline; gap: 8px; } .co-avg b { font-size: 34px; line-height: 1.1; } .co-avg span { flex: 1; font-size: 14px; color: #5b5b5b; } .co-avg button { border: 0; background: transparent; padding: 0 2px; min-height: 44px; font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; color: #1a1a1a; }
+.co-trk { position: relative; height: 12px; border-radius: 6px; background: #eeeae0; margin: 12px 0 8px; } .co-trk i { position: absolute; left: 0; top: 0; height: 12px; border-radius: 6px; background: var(--bar, #2f6fed); } .co-trk .co-mk { width: 3px; height: 20px; top: -4px; margin-left: -1px; border-radius: 2px; background: #1f2a44; } .co-trk .co-st { width: 0; background: transparent; border-radius: 0; border-left: 3px dashed #6b5a30; }
+.co-ends { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #5b5b5b; }
+.co-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #ece9df; color: #1a1a1a; } .co-row > span:first-child { flex: 1; min-width: 0; } .co-row b { font-size: 16px; } .co-row small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #5b5b5b; } .co-row .co-n { flex: 0 0 auto; text-align: right; font-size: 13px; color: #5b5b5b; } .co-row .co-n b { font-size: 20px; color: #1a1a1a; }
+.co-rows { margin-top: 12px; } .co-rows .co-row:last-child { padding-bottom: 0; }
+.co-lev { padding: 13px 0; border-bottom: 1px solid #ece9df; color: #1a1a1a; } .co-lev:last-child { border-bottom: 0; padding-bottom: 0; } .co-lev > div:first-child { display: flex; align-items: center; gap: 8px; } .co-lev b { font-size: 16px; } .co-lev > div:first-child > span:first-child { flex: 1; } .co-lev .co-up { flex: 0 0 auto; font-size: 16px; font-weight: 700; color: #2d6a2b; }
+.co-tag { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fbe9b8; font-size: 12px; font-weight: 700; color: #4a3406; } .co-lev .wr-trk { margin-top: 8px; } .co-sub { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: 13px; color: #5b5b5b; } .co-sub b { font-size: 13px; }
+.co-how { margin-top: 4px; } .co-how summary::-webkit-details-marker { display: none; } .co-how summary::after { content: "\203A"; margin-left: 6px; font-size: 18px; line-height: 1; transform: rotate(90deg); } .co-how[open] summary::after { transform: rotate(-90deg); }
+.co-how summary { min-height: 44px; list-style: none; display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; } .co-how ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; } .co-how li { margin-bottom: 6px; }
+.co-nights { display: flex; gap: 8px; align-items: flex-end; margin: 10px 0 4px; } .co-nights > div { flex: 1; max-width: 48px; text-align: center; font-size: 11px; color: #5b5b5b; } .co-nights b { display: block; font-size: 12px; color: #1a1a1a; margin-bottom: 3px; } .co-nights div div { background: #e4dfd0; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; margin-bottom: 3px; } .co-nights i { display: block; width: 100%; background: var(--bar, #2f6fed); }
+.co-signs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; font-size: 12px; color: #5b5b5b; } .co-signs b { display: block; font-size: 20px; color: #1a1a1a; }
+.co-step { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 8px; } .co-step button { height: 52px; padding: 0; font-size: 24px; } .co-step output { text-align: center; font-size: 34px; font-weight: 800; }
+.co-h3 { margin: 18px 0 0; font-size: 15px; } .co-step + .small-link, .co-step ~ .small-link { min-height: 44px; font-size: 13px; color: #1a1a1a; text-decoration: underline; } .co-links { display: flex; flex-direction: column; gap: 8px; }
+.co-text { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #1a1a1a; }
 .wr-top { margin-top: 2px; padding: 14px; border-radius: 10px; background: var(--page, #1f2a44); color: var(--page-ink, #ffffff); font-size: 13px; } .wr-top b { display: block; margin-top: 4px; font-size: 20px; line-height: 1.25; } .wr-top p { margin: 10px 0 0; font-size: 13px; color: inherit; }
 .wr-balls { display: flex; gap: 10px; margin-top: 12px; } .wr-balls span { box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--page-ink, #ffffff); color: var(--page, #1f2a44); } .wr-balls .wr-q { background: transparent; color: inherit; border: 2px dashed currentColor; }
 .wr-row { padding: 14px 0; border-bottom: 1px solid #ece9df; font-size: 15px; color: #1a1a1a; } .wr-row:last-child { border-bottom: 0; padding-bottom: 2px; } .wr-row > div:first-child { display: flex; justify-content: space-between; gap: 10px; } .wr-row small { display: block; margin-top: 6px; font-size: 13px; color: #5b5b5b; }
@@ -945,6 +961,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <button id="header-setup-btn">Bowl</button>
         <button id="menu-league-btn">Your Stats</button>
         <button id="menu-team-btn" class="hidden">Team Stats</button>
+        <button id="menu-coach-btn">Coach</button>
         <button id="menu-goals-btn">Your Goals</button>
         <button id="menu-arsenal-btn">Your Arsenal</button>
         <button id="header-profile-btn">Profile</button>
@@ -1386,9 +1403,9 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <svg class="home-icon" id="home-spark" width="70" height="34" viewBox="0 0 70 34" aria-hidden="true"></svg>
     </button>
     <div class="home-squares">
-      <button class="home-btn home-card home-sq" id="home-goals-btn">
+      <button class="home-btn home-card home-sq" id="home-coach-btn">
         <svg class="home-icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="12" cy="12" r="1.3" fill="currentColor"></circle></svg>
-        <span>Your Goals</span>
+        <span>Coach</span>
       </button>
       <button class="home-btn home-card home-sq" id="home-arsenal-btn">
         <svg class="home-icon" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="16.5" cy="9" r="5" fill="none" stroke="currentColor" stroke-width="2"></circle><circle cx="15.5" cy="7.5" r="0.9" fill="currentColor"></circle><circle cx="18" cy="7.6" r="0.9" fill="currentColor"></circle></svg>
@@ -1436,6 +1453,12 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   </div>
 
   <!-- YOUR GOALS VIEW -->
+  <!-- COACH: the plan for the bowler's average goal, and where the goal is set -->
+  <div id="view-coach" class="hidden"><div id="coach-body"></div></div>
+  <div id="view-coachgoal" class="hidden">
+    <div class="ps-top"><button type="button" id="coachgoal-back">‹ Coach</button><h1>Your goal</h1><span></span></div>
+    <div id="coachgoal-body"></div>
+  </div>
   <div id="view-goals" class="hidden">
     <div id="goals-leagues"></div>
     <p id="goals-summary" style="font-size:22px;font-weight:800;margin:2px 0 12px;"></p>
@@ -1591,7 +1614,7 @@ function setPlaceLabel(viewName){
   document.getElementById("place-label").textContent = text;
   document.getElementById("place-label").parentNode.classList.toggle("brand", text === "Bowling Bro'");
 }
-var views = ["home","setup","game","scores","photo","summary","history","season","league","goals","arsenal","profile","feedback"];
+var views = ["home","setup","game","scores","photo","summary","history","season","league","coach","coachgoal","goals","arsenal","profile","feedback"];
 function showView(name){
   views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("hidden", v!==name); });
   document.body.classList.toggle("in-game", name==="game");
@@ -1599,6 +1622,7 @@ function showView(name){
   document.getElementById("header-profile-btn").classList.toggle("hidden", name==="profile");
   document.getElementById("menu-home-btn").classList.toggle("hidden", name==="home");
   document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
+  document.getElementById("menu-coach-btn").classList.toggle("hidden", name==="coach");
   document.getElementById("menu-goals-btn").classList.toggle("hidden", name==="goals");
   document.getElementById("menu-team-btn").classList.toggle("hidden", name==="league" || !inSheetLeague());
   document.getElementById("menu-arsenal-btn").classList.toggle("hidden", name==="arsenal");
@@ -1613,7 +1637,7 @@ function showView(name){
   document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
   setPlaceLabel(name);
   if (name!=="game"){
-    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", season:"Your Stats", league:"Team Stats", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
+    var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", season:"Your Stats", league:"Team Stats", coach:"Coach", coachgoal:"Coach", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
     document.getElementById("game-label").textContent = labels[name] || "";
   }
   svNote(name);
@@ -4240,6 +4264,278 @@ function withinReach(cur, prev, past){
   out.done = bg && bs ? (bg.w.wk > bs.w.wk ? bg : bs) : (bg || bs);
   return out;
 }
+// ---------- Coach ----------
+// One average goal (and a stretch) in; a plan out. Every league game with frames this season is replayed with one
+// thing changed at a time, so each habit is worth a number of pins. Only league, only this season.
+var COACH_MIN_GAMES = 10;
+var COACH_LEVERS = {
+  s78: { name: "7s and 8s", job: "sevens and eights", sub: "Spares after a 7 or 8, no splits", how: ["Aim at the front pin, a little to the side the others are on. Not at the middle of the group.", "Throw it straight, with your spare ball if you have one. A ball that's still hooking tends to chop one pin off the other.", "Pick your target before you step up, the same routine as your first ball."] },
+  s9: { name: "Single pins", job: "single pins", sub: "Spares after a 9", how: ["Stand across from the pin: right-side pin, stand left. Left-side pin, stand right. Walk and throw at the pin.", "Throw it straight. A plastic ball won't curve away from a corner pin.", "Look at the arrow on the way to the pin, not at the pin."] },
+  gut: { name: "First ball on the lane", job: "", sub: "First balls in the gutter", how: ["Slow down on the approach. Most gutter balls are rushed.", "Pick an arrow and roll the ball over it.", "After a strike, take a breath and throw the same ball again."] },
+  strike: { name: "Strikes", job: "", sub: "On your first ball", how: ["Same spot, same speed, every time. Change one thing at a time.", "If you keep missing to one side, move your feet a board or two the way you missed and keep the same target.", "Watch where the ball hits the pins, not how many fall. A good hit that leaves one pin doesn't need fixing."] }
+};
+var coachCache = { key: "", c: null };
+function coachLeague(){ return lastLeagueId(); }
+function coachScore(F){   // ten frames as lists of pins
+  var b = [], t = 0, i = 0; F.forEach(function(f){ b = b.concat(f); });
+  for (var k = 0; k < 10; k++){
+    if (b[i] === 10){ t += 10 + (b[i + 1] || 0) + (b[i + 2] || 0); i++; }
+    else { var two = (b[i] || 0) + (b[i + 1] || 0); t += two === 10 ? 10 + (b[i + 2] || 0) : two; i += 2; }
+  }
+  return t;
+}
+function coachGames(weeks){
+  var out = [];
+  weeks.forEach(function(w, ni){ (w.it.h.games || []).forEach(function(g){
+    if (!g || !g.frames || g.frames.length < 10) return;
+    var ok = true, F = [], kind = [];
+    g.frames.slice(0, 10).forEach(function(f){
+      var b = (f.balls || []).map(function(x){ return x && isNum(x.knocked) ? x.knocked : null; }).filter(function(x){ return x !== null; });
+      if (!b.length || (b[0] < 10 && b.length < 2)){ ok = false; return; }
+      var left = f._pinSets && f._pinSets[0], split = left ? isSplitLeave(left) : b[0] < 9 && (f.splitBalls || []).indexOf(0) >= 0;
+      F.push(b); kind.push(b[0] === 10 ? "x" : split ? "split" : b[0] === 9 ? "s9" : b[0] >= 7 ? "s78" : b[0] === 0 ? "gut" : "low");
+    });
+    if (ok) out.push({ F: F, kind: kind, night: ni });
+  }); });
+  return out;
+}
+// what the bowler would average with these chances of fixing each kind of miss; seeded, so it never flickers
+function coachReplay(C, fix){
+  var key = JSON.stringify(fix); if (C.memo[key]) return C.memo[key];
+  var seed = 20261219, rnd = function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  var N = 240, G = C.games, sum = 0, opens = 0, hi = 0, ser = 0, serN = 0, mk = C.mk, first = C.first, any = function(){ return first[Math.floor(rnd() * first.length)]; };
+  for (var n = 0; n < N; n++){
+    var tot = {}, cnt = {};
+    G.forEach(function(g){
+      var F = g.F.map(function(f, i){
+        var k = g.kind[i], u = rnd(), v = rnd(), b = f;
+        if (k === "gut" && fix.gut && u < fix.gut){ var x = any(); b = x === 10 ? (i < 9 ? [10] : [10, any(), 0]) : [x, v < C.make ? 10 - x : Math.floor((10 - x) / 2)]; if (i === 9 && x < 10 && b[0] + b[1] === 10) b = b.concat([any()]); }
+        else if (k !== "x" && fix.strike && u < fix.strike){ if (i < 9) b = [10]; else { var y = any(); b = [10, y, y === 10 ? any() : Math.floor((10 - y) * 0.6)]; } }
+        else if (fix[k] && f[0] + f[1] < 10 && v < fix[k]) b = i < 9 ? [f[0], 10 - f[0]] : [f[0], 10 - f[0], any()];
+        if (b[0] < 10 && b[0] + b[1] < 10) opens++;
+        return b;
+      });
+      var sc = coachScore(F); sum += sc; if (sc >= mk.game) hi++; tot[g.night] = (tot[g.night] || 0) + sc; cnt[g.night] = (cnt[g.night] || 0) + 1;
+    });
+    Object.keys(tot).forEach(function(k){ if (cnt[k] >= 3){ serN++; if (tot[k] >= mk.series) ser++; } });
+  }
+  return (C.memo[key] = { avg: sum / N / G.length, opens: opens / N / G.length, game: hi / N / G.length, series: serN ? ser / serN : null });
+}
+function coachData(){
+  var id = coachLeague(), d = seasonData(id), key = id + "|" + d.weeks.map(function(w){ return w.sc.join(",") + ((w.it.h.games || []).some(function(g){ return g && g.frames; }) ? "f" : ""); }).join(";");
+  if (coachCache.key === key) { coachCache.c.l = d.l; return coachCache.c; }
+  var C = { l: d.l, last: d.last, avg: d.st.avg, pins: d.st.pins, n: d.st.games.length, weeks: d.weeks, games: coachGames(d.weeks), memo: {}, mk: bowlerMarks(), st: d.st };
+  C.ready = C.games.length >= COACH_MIN_GAMES;
+  C.first = []; var all = { s78: [0, 0], s9: [0, 0], gut: [0, 0], strike: [0, 0] }, by = {};
+  C.games.forEach(function(g){ var bn = by[g.night] = by[g.night] || { s78: [0, 0], s9: [0, 0], gut: [0, 0], strike: [0, 0], w: d.weeks[g.night] };
+    g.F.forEach(function(f, i){
+      var k = g.kind[i]; C.first.push(f[0]);
+      [all, bn].forEach(function(o){ o.strike[1]++; if (k === "x") o.strike[0]++; o.gut[1]++; if (k === "gut") o.gut[0]++; if (k === "s78" || k === "s9"){ o[k][1]++; if (f[0] + f[1] === 10) o[k][0]++; } });
+    }); });
+  C.all = all; C.nights = Object.keys(by).map(Number).sort(function(a, b){ return a - b; }).map(function(k){ return by[k]; });
+  var sp = all.s78[1] + all.s9[1]; C.make = sp ? (all.s78[0] + all.s9[0]) / sp : 0.5;
+  C.base = C.ready ? coachReplay(C, {}) : null;
+  coachCache = { key: key, c: C }; return C;
+}
+// weeks in the season: the league's own setting, else 30 for the team league's sheet
+function coachWeeksLeft(C){ var w = Number(C.l.weeks) || (inSheetLeague() && sheetAppLeague() === C.l.id ? 30 : 0); return w ? Math.max(0, w - C.last) : null; }
+// the average it takes from here to finish the season at t
+function coachNeed(C, t){ var left = coachWeeksLeft(C); if (left === null) return t; if (!left) return null; return (t * (C.n + left * 3) - C.pins) / (left * 3); }
+function coachFinish(C, pace){ var left = coachWeeksLeft(C); return !left ? pace : (C.pins + pace * left * 3) / (C.n + left * 3); }
+function coachLever(C, k, big){
+  var a = C.all[k], now = a[1] ? a[0] / a[1] : 0, to, f;
+  if (k === "gut"){ if (a[0] / C.games.length < 0.3) return null; to = big ? 0.25 : 0.5; return { k: k, now: a[0], n: C.games.length, to: to, fix: 1 - to, per: a[0] * (1 - to) / C.games.length }; }
+  if (k === "strike"){ to = Math.min(0.7, now + (big ? 0.06 : 0.04)); return { k: k, now: now, to: to, fix: (to - now) / (1 - now), per: (to - now) * 10 }; }
+  if (a[1] < 8) return null;
+  f = big ? 0.6 : (now >= 0.6 ? 0.4 : 0.3);
+  to = Math.min(k === "s9" ? 0.95 : 0.9, Math.round((now + (1 - now) * f) * 20) / 20);
+  if (to - now < 0.025) return null;
+  return { k: k, now: now, to: to, fix: (to - now) / (1 - now), per: (to - now) * a[1] / C.games.length };
+}
+// the habits that get this bowler to an average of t, spares first, then strikes
+function coachPlan(C, t, steady){
+  var need = coachNeed(C, t), best = null; if (need === null) need = t;   // season over: aim the plan at next season
+  (steady ? [false] : [false, true]).some(function(big){
+    var L = ["s78", "s9", "gut"].map(function(k){ return coachLever(C, k, big); }).filter(Boolean);
+    L.forEach(function(x){ var f = {}; f[x.k] = x.fix; x.worth = coachReplay(C, f).avg - C.base.avg; });
+    L = L.filter(function(x){ return x.worth >= 0.5; }).sort(function(a, b){ return b.worth - a.worth; });
+    var st = coachLever(C, "strike", big); st.worth = coachReplay(C, { strike: st.fix }).avg - C.base.avg; L.push(st);
+    var fix = {}, used = [], res = C.base, pace = C.avg;
+    for (var i = 0; i < L.length; i++){
+      if (used.length && need !== null && pace >= need - 0.5) break;
+      fix[L[i].k] = L[i].fix; used.push(L[i]); res = coachReplay(C, fix); pace = C.avg + res.avg - C.base.avg;
+    }
+    best = { use: used, pace: pace, res: res, need: need, big: big, ok: need === null || pace >= need - 0.5 };
+    return best.ok;
+  });
+  // what's reached by the end of the spares, for step 1
+  var f1 = {}, s1 = best.use.filter(function(x){ return x.k !== "strike"; }); s1.forEach(function(x){ f1[x.k] = x.fix; });
+  best.one = s1; best.two = best.use.filter(function(x){ return x.k === "strike"; });
+  best.pace1 = s1.length ? C.avg + coachReplay(C, f1).avg - C.base.avg : C.avg;
+  var d = function(k){ return best.res[k] - C.base[k]; }, has = C.st.games.length;
+  best.signs = [[C.mk.game + "+ games", psCount(C.st.games, C.mk.game) / has, d("game")]];
+  var ser = C.weeks.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }); if (ser.length >= 5 && best.res.series !== null && d("series") >= 0.03) best.signs.push([C.mk.series + "+ series", psCount(ser, C.mk.series) / ser.length, d("series")]);
+  best.signs = best.signs.map(function(q){ return [q[0], Math.round(100 * q[1]) + "%", Math.round(100 * Math.min(1, Math.max(q[1], q[1] + q[2]))) + "%"]; });
+  best.signs.push(["Opens a game", C.base.opens.toFixed(1), Math.min(best.res.opens, C.base.opens).toFixed(1)]);
+  return best;
+}
+// where the plan aims: the stretch once the goal is in hand, else the goal, or a first stop when it's a long way off
+function coachTarget(C, goal, stretch){
+  var met = C.avg >= goal, t = met ? (stretch > C.avg ? stretch : null) : goal, p = coachPlan(C, t === null ? C.avg + 1 : t);
+  if (t !== null && !p.ok){
+    // the first stop comes from a steady plan, not the all-out one
+    var end = coachFinish(C, coachPlan(C, t, true).pace) + 0.2, stop = Math.floor(end / 5) * 5; if (stop <= C.avg + 0.5) stop = Math.floor(end);
+    if (stop > C.avg && stop < t) return { met: met, aim: stop, far: t, plan: coachPlan(C, stop) };
+  }
+  return { met: met, aim: t, far: null, plan: p };
+}
+// scores only, and a goal that's a long way up: the next round number is the first stop
+function coachStop(C, t){ var need = coachNeed(C, t), stop = Math.ceil((C.avg + 1) / 5) * 5; return need !== null && need > C.avg + 15 && stop < t ? stop : null; }
+function coachPct(x){ return Math.round(100 * x) + "%"; }
+function coachEvery(per){   // "one more every 3 games"
+  if (per >= 0.9) return (Math.round(per) === 1 ? "one" : Math.round(per)) + " more a game";
+  if (per >= 0.36 && per <= 0.45) return "two more every 5 games";
+  if (per > 0.6) return "two more every 3 games";
+  return "one more every " + (Math.round(1 / per) <= 1 ? "game" : Math.round(1 / per) + " games");
+}
+function coachEveryText(x){ var t = x.k === "gut" ? (x.per >= 0.9 ? "about one fewer a game" : "one fewer every " + Math.round(1 / x.per) + " games") : coachEvery(x.per); return t.charAt(0).toUpperCase() + t.slice(1); }
+function coachJob(C, x){
+  var L = C.nights.slice(-3), m = 0, a = 0; L.forEach(function(n){ m += n[x.k][0]; a += n[x.k][1]; });
+  var when = L.length > 1 ? "Last " + (L.length === 3 ? "three" : "two") + " nights: " : "Last night: ";
+  if (x.k === "gut") return { t: "Keep every first ball on the lane", s: when + (m ? plural(m, "gutter ball") + "." : "none. Keep it up.") };
+  if (x.k === "strike") return { t: "Same spot, same speed, every first ball", s: when + m + " strikes in " + a + " frames." };
+  var per = C.all[x.k][1] / C.nights.length, of = per >= 4.5 ? 5 : per >= 2.5 ? 3 : 2, k = Math.max(1, Math.round(x.to * of));
+  return { t: "Make " + (k === of ? "your first " + of : k + " of your first " + of) + " " + COACH_LEVERS[x.k].job, s: when + m + " of " + a + "." };
+}
+function coCard(holder, title){ var c = psAdd(holder, "div", "card"); if (title) psAdd(c, "h2", "", title); return c; }
+function coSigns(c, plan){ var g = psAdd(c, "div", "co-signs"); plan.signs.forEach(function(q){ var d = psAdd(g, "div"); d.appendChild(document.createTextNode(q[0])); psAdd(d, "b", "", q[2]); d.appendChild(document.createTextNode((parseFloat(q[2]) < parseFloat(q[1]) ? "down from " : parseFloat(q[2]) > parseFloat(q[1]) ? "up from " : "now ") + q[1])); }); }
+function coLever(c, C, x, start){
+  var L = COACH_LEVERS[x.k], r = psAdd(c, "div", "co-lev"), t = psAdd(r, "div"), nm = psAdd(t, "span"); psAdd(nm, "b", "", L.name); if (start) psAdd(nm, "span", "co-tag", "Start here");
+  psAdd(t, "span", "co-up", "+" + x.worth.toFixed(1) + " pins");
+  if (x.k !== "gut") psAdd(psAdd(r, "div", "wr-trk"), "i").style.width = Math.min(100, 100 * x.now / x.to).toFixed(1) + "%";
+  var b = psAdd(r, "div", "co-sub"); psAdd(b, "span", "", coachEveryText(x)); var q = psAdd(b, "span");
+  if (x.k === "gut"){ psAdd(q, "b", "", x.now); q.appendChild(document.createTextNode(" in " + plural(x.n, "game"))); } else { psAdd(q, "b", "", coachPct(x.now)); q.appendChild(document.createTextNode(" now, goal " + coachPct(x.to))); }
+  var h = psAdd(r, "details", "co-how"); psAdd(h, "summary", "", "How to work on it");
+  var ol = psAdd(h, "ol"); L.how.forEach(function(z){ psAdd(ol, "li", "", z); });
+  if (x.k !== "gut" && x.k !== "strike"){
+    var ns = C.nights.slice(-6).filter(function(n){ return n[x.k][1]; }), mx = Math.max.apply(null, ns.map(function(n){ return n[x.k][1]; })), w = psAdd(h, "div", "co-nights");
+    ns.forEach(function(n){ var a = n[x.k], d = psAdd(w, "div"); psAdd(d, "b", "", a[0] + "/" + a[1]); var z = psAdd(d, "div"); z.style.height = Math.round(64 * a[1] / mx) + "px"; psAdd(z, "i").style.height = Math.round(64 * a[0] / mx) + "px"; d.appendChild(document.createTextNode(psDate(n.w.it.h).replace(/, \d+$/, ""))); });
+    psAdd(h, "p", "card-note", "Made out of left, by league night.");
+  }
+}
+function coachGoal(){ var l = goalsFor(coachLeague()); return presetGoal("avg", l); }
+function coachStretch(g){ return g && isNum(g.stretch) && g.stretch > g.target ? g.stretch : null; }
+function coNeedRow(box, C, title, t, plain){
+  var need = coachNeed(C, t), left = coachWeeksLeft(C); if (need === null) return;
+  var r = psAdd(box, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", title);
+  psAdd(a, "small", "", left === null ? plain || (t > C.avg ? (t - C.avg).toFixed(1) + " pins to go." : "") : "About " + Math.round(need * 3) + " a night, " + plural(left, "night") + " left");
+  if (left !== null){ var n = psAdd(r, "span", "co-n"); psAdd(n, "b", "", Math.ceil(need - 0.3)); psAdd(n, "small", "", "from here"); }
+}
+function renderCoach(){
+  var body = document.getElementById("coach-body"); body.innerHTML = "";
+  var C = coachData(), g = coachGoal(), st = coachStretch(g), T = null, c;
+  var open = function(){ openCoachGoal(); };
+  if (!C.n){ c = coCard(body, "Coach"); psAdd(c, "p", "co-text", "Bowl a league night first. Once it's saved, Coach can help you set a goal and work toward it."); coachLinks(body); return; }
+  if (C.ready && g) T = coachTarget(C, g.target, st);
+  if (T){ var j = coachJob(C, T.plan.use[0]), b = psAdd(body, "div", "co-job"); psAdd(b, "span", "", "Next league night, one job"); psAdd(b, "b", "", j.t); psAdd(b, "p", "", j.s); }
+  // where you are
+  c = coCard(body); var h = psAdd(c, "div", "co-avg"); psAdd(h, "b", "", C.avg.toFixed(1)); psAdd(h, "span", "", "average"); if (g){ var cb = psAdd(h, "button", "", "Change goal"); cb.type = "button"; cb.addEventListener("click", open); }
+  if (!g){
+    psAdd(c, "p", "co-text", "What average do you want to finish with? Give Coach that one number and it works out the rest.");
+    var sb2 = psAdd(c, "button", "primary full", "Set your goal"); sb2.type = "button"; sb2.style.marginTop = "12px"; sb2.addEventListener("click", open);
+  } else {
+    var far = st || g.target, lo = Math.min(C.avg, g.target) - 12, hi = Math.max(C.avg, far) + 4, at = function(v){ return (100 * (v - lo) / (hi - lo)).toFixed(1) + "%"; };
+    var tr = psAdd(c, "div", "co-trk"); tr.setAttribute("aria-hidden", "true"); psAdd(tr, "i").style.width = at(C.avg); psAdd(tr, "i", "co-mk").style.left = at(g.target); if (st) psAdd(tr, "i", "co-mk co-st").style.left = at(st);
+    var met = C.avg >= g.target, e = psAdd(c, "div", "co-ends"); psAdd(e, "span", "", (met ? "✓ " : "") + "Goal: " + fmtNum(g.target)); if (st) psAdd(e, "span", "", "Stretch: " + fmtNum(st));
+    var rows = psAdd(c, "div", "co-rows");
+    var stop = C.ready || met ? null : coachStop(C, g.target);
+    if (T && T.far && !met) coNeedRow(rows, C, "First stop: " + T.aim, T.aim);
+    else if (stop) coNeedRow(rows, C, "First stop: " + stop, stop);
+    else coNeedRow(rows, C, met ? "Keep your " + fmtNum(g.target) : "Get to " + fmtNum(g.target), g.target, met ? "You're there now." : "");
+    if (st && met && T && T.far){ var sr = psAdd(psAdd(rows, "div", "co-row"), "span"); psAdd(sr, "b", "", "Stretch to " + fmtNum(st)); psAdd(sr, "small", "", "A long way off this season. The plan aims for " + T.aim + " first."); }
+    else if (st && st > C.avg && !stop && (met || !T || !T.far)) coNeedRow(rows, C, "Stretch to " + fmtNum(st), st);
+    if (!rows.childNodes.length) rows.parentNode.removeChild(rows);
+    if (coachWeeksLeft(C) === 0) psAdd(c, "p", "card-note", "This season is done. The plan below is for the next one.");
+    if (T && T.far && !met) psAdd(c, "p", "card-note", fmtNum(g.target) + " is still your goal. " + T.aim + " is as far as this season's plan gets you, so start there.");
+    if (stop) psAdd(c, "p", "card-note", fmtNum(g.target) + " is still your goal. It's a long way up from " + Math.round(C.avg) + ", so start with " + stop + ".");
+    if (met && !st){ var as = psAdd(c, "button", "full", "Add a stretch goal"); as.type = "button"; as.style.marginTop = "12px"; as.addEventListener("click", open); }
+  }
+  if (T){
+    var p = T.plan, end = Math.floor(coachFinish(C, p.pace1) + 0.2), two = p.two.length && p.one.length;
+    if (p.one.length){
+      c = coCard(body, two ? "Step 1: " + (p.one.every(function(x){ return x.k !== "gut"; }) ? "make your spares" : "clean it up") : "How you get there");
+      psAdd(c, "p", "card-note", coachWeeksLeft(C) ? (T.met ? "Protects your " + fmtNum(g.target) + ". " : "") + "You'd finish the season around " + end + "." : "You'd be bowling at about " + Math.floor(p.pace1 + 0.2) + ".").style.marginTop = "4px";
+      p.one.forEach(function(x, i){ coLever(c, C, x, !i); });
+    }
+    if (p.two.length){
+      c = coCard(body, two ? "Step 2: strike a little more" : "Strike a little more");
+      psAdd(c, "p", "card-note", (two ? "Once your " + (p.one.every(function(x){ return x.k !== "gut"; }) ? "spares are" : "first step is") + " there. " : "") + (T.aim ? "This is what it takes to reach " + fmtNum(T.aim) + "." : "")).style.marginTop = "4px";
+      p.two.forEach(function(x){ coLever(c, C, x, !two); });
+    }
+    c = coCard(body, "Signs it's working"); coSigns(c, p); psAdd(c, "p", "card-note", "Nothing to do here. These follow from the plan. Worked out from your " + C.games.length + " league games with frames.");
+  } else if (!C.ready) coachFromScores(body, C);
+  coachLinks(body);
+}
+// without enough frames: what the scores alone can say, and how to get the rest
+function coachFromScores(body, C){
+  var by = [0, 1, 2].map(function(i){ var v = C.weeks.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.sc[i]; }); return { n: v.length, a: v.length ? sum(v) / v.length : 0 }; }), c;
+  if (by[0].n >= 5){
+    var lo = 0; by.forEach(function(x, i){ if (x.a < by[lo].a) lo = i; });
+    var rest = by.filter(function(x, i){ return i !== lo; }), gap = (rest[0].a + rest[1].a) / 2 - by[lo].a;
+    if (gap >= 8){
+      c = coCard(body, ["Start faster", "Your second game", "Finish stronger"][lo]);
+      psAdd(c, "p", "co-text", "Game " + (lo + 1) + " is your slow one: " + by[lo].a.toFixed(0) + ", against " + ((rest[0].a + rest[1].a) / 2).toFixed(0) + " in the other two. Close half of that and your average goes up about " + (gap / 6).toFixed(0) + ".");
+      var ol = psAdd(psAdd(c, "div", "co-how"), "ol"); ol.style.marginTop = "10px";
+      [["Get there for all of warm-ups, and throw at full speed, not half.", "Use your last warm-up balls on corner pins, so you're ready for your first spare.", "Keep the first three frames simple: same spot, same target."], ["Change one thing at a time when the lanes change.", "Between games, sit down and reset. Start the second one like it's the first.", "Keep your spare routine the same all night."], ["Save something: shorter warm-ups and some water help.", "When you're tired, slow your feet, not your swing.", "Take your time on spares. They're what hold a late game together."]][lo].forEach(function(z){ psAdd(ol, "li", "", z); });
+    }
+  }
+  c = coCard(body, "Want a real plan?");
+  psAdd(c, "p", "co-text", "Take a photo of the scoreboard after each league game. After " + COACH_MIN_GAMES + " games, Coach can see which spares cost you the most and write a plan for your goal." + (C.games.length ? " You have " + C.games.length + " so far." : ""));
+}
+function coachLinks(body){ var d = psAdd(body, "div", "co-links"), b = psAdd(d, "button", "full", "All your goals"); b.type = "button"; b.addEventListener("click", function(){ goToView("goals"); }); }
+// setting the goal: two numbers, and the plan underneath changes as they do
+var coachDraft = null;
+function openCoachGoal(){
+  var C = coachData(), g = coachGoal(), up = (Math.floor(C.avg / 5) + 1) * 5;
+  coachDraft = { goal: g ? Math.round(g.target) : up, stretch: coachStretch(g) };
+  if (g && C.avg >= g.target && !coachDraft.stretch) coachDraft.stretch = Math.max(coachDraft.goal + 1, up);
+  renderCoachGoal(); showView("coachgoal"); window.scrollTo(0, 0);
+}
+function coStepper(c, label, v, set){
+  var d = psAdd(c, "div", "co-step"), a = psAdd(d, "button", "", "−"), o = psAdd(d, "output", "", v), b = psAdd(d, "button", "", "+");
+  [[a, -1, "Lower "], [b, 1, "Raise "]].forEach(function(q){ q[0].type = "button"; q[0].setAttribute("aria-label", q[2] + label); q[0].dataset.step = label + q[1]; q[0].addEventListener("click", function(){ set(q[1]); renderCoachGoal(); var n = document.querySelector('[data-step="' + label + q[1] + '"]'); if (n) n.focus({ preventScroll: true }); }); });
+}
+function renderCoachGoal(){
+  var body = document.getElementById("coachgoal-body"), C = coachData(), D = coachDraft, c, met = C.avg >= D.goal; body.innerHTML = "";
+  c = coCard(body, "Where do you want to finish?"); psAdd(c, "p", "card-note", "You're at " + C.avg.toFixed(1) + " after " + plural(C.n, "game") + ".").style.marginTop = "4px";
+  psAdd(c, "h3", "co-h3", "Your goal");
+  coStepper(c, "goal", D.goal, function(k){ D.goal = Math.max(50, Math.min(300, D.goal + k)); if (D.stretch && D.stretch <= D.goal) D.stretch = D.goal + 1; });
+  if (met) psAdd(c, "p", "card-note", "✓ You're there now.").style.textAlign = "center";
+  if (D.stretch){
+    psAdd(c, "h3", "co-h3", "Stretch goal"); coStepper(c, "stretch goal", D.stretch, function(k){ D.stretch = Math.max(D.goal + 1, Math.min(300, D.stretch + k)); });
+    var rm = psAdd(c, "button", "small-link", "Remove stretch goal"); rm.type = "button"; rm.addEventListener("click", function(){ D.stretch = null; renderCoachGoal(); });
+  } else { var ad = psAdd(c, "button", "full", "Add a stretch goal"); ad.type = "button"; ad.style.marginTop = "12px"; ad.addEventListener("click", function(){ D.stretch = D.goal + 5; renderCoachGoal(); }); }
+  if (C.ready){
+    var T = coachTarget(C, D.goal, D.stretch), p = T.plan, sp = p.one.length, tw = p.two.length;
+    c = coCard(body, "Coach's plan" + (T.aim ? " for " + T.aim : ""));
+    var line = T.far ? T.far + " is a long way up from " + Math.round(C.avg) + " this season. Start with " + T.aim + "." : p.big ? "A big push. Everything has to get better, starting now." : tw && sp ? "Spares first, then a few more strikes." : tw ? "It comes down to strikes." : sp > 1 ? "No extra strikes needed." : "One habit gets you there.";
+    var need = T.aim ? coachNeed(C, T.aim) : null, tx = psAdd(c, "p", "co-text"); psAdd(tx, "b", "", line); if (need && coachWeeksLeft(C)) tx.appendChild(document.createTextNode(" You'd average about " + Math.round(need) + " from here on."));
+    var rows = psAdd(c, "div", "co-rows");
+    p.use.forEach(function(x){ var L = COACH_LEVERS[x.k], r = psAdd(rows, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", L.name); psAdd(a, "small", "", L.sub); var n = psAdd(r, "span", "co-n"); n.appendChild(document.createTextNode(x.k === "gut" ? x.now + " → " : coachPct(x.now) + " → ")); psAdd(n, "b", "", x.k === "gut" ? Math.round(x.now * x.to) : coachPct(x.to)); });
+    psAdd(c, "h3", "co-h3", "Signs it's working"); coSigns(c, p);
+    psAdd(c, "p", "card-note", "Worked out from your " + C.games.length + " league games with frames.");
+  } else if (coachWeeksLeft(C)){
+    c = coCard(body, "What it takes"); var rw = psAdd(c, "div", "co-rows"); var stop = met ? null : coachStop(C, D.goal); coNeedRow(rw, C, stop ? "First stop: " + stop : (met ? "Keep " : "Get to ") + D.goal, stop || D.goal); if (stop) psAdd(c, "p", "card-note", D.goal + " is a long way up from " + Math.round(C.avg) + " this season, so start with " + stop + "."); if (D.stretch && !stop && D.stretch > C.avg) coNeedRow(rw, C, "Stretch to " + D.stretch, D.stretch);
+  }
+  var b = psAdd(body, "button", "primary full", C.ready ? "Use this plan" : "Save goal"); b.type = "button"; b.id = "coachgoal-save"; b.addEventListener("click", saveCoachGoal);
+}
+function saveCoachGoal(){
+  var l = goalsFor(coachLeague()), g = presetGoal("avg", l), D = coachDraft;
+  if (!g){ g = { id: "g-avg", type: "avg", target: D.goal }; l.unshift(g); }
+  g.target = D.goal; if (D.stretch) g.stretch = D.stretch; else delete g.stretch;
+  persistGoals(); goToView("coach");
+}
+document.getElementById("coachgoal-back").addEventListener("click", function(){ goToView("coach"); });
 function reachBeat(b){ return "Average " + b.need + " from here to beat last year"; }
 function renderReach(m){
   if (!m.top && !m.beat && !m.career.length && !m.done) return;
@@ -5571,6 +5867,7 @@ function goToView(name){
   else if (name === "history"){ renderHistory(); showView("history"); }
   else if (name === "home"){ showView("home"); }
   else if (name === "league" && inSheetLeague()){ openLeaguePage(); }
+  else if (name === "coach"){ renderCoach(); showView("coach"); window.scrollTo(0, 0); }
   else if (name === "goals"){ openGoals(); }
   else if (name === "arsenal"){ openArsenal(); }
   else if (name === "profile"){ openProfile(); }
@@ -5610,7 +5907,8 @@ document.getElementById("home-link").addEventListener("click", function(e){ e.pr
 document.getElementById("setup-arsenal-link").addEventListener("click", function(){ goToView("arsenal"); });
 document.getElementById("home-bowl-btn").addEventListener("click", function(){ document.getElementById("header-setup-btn").click(); });
 document.getElementById("home-stats-btn").addEventListener("click", function(){ document.getElementById("menu-league-btn").click(); });
-document.getElementById("home-goals-btn").addEventListener("click", function(){ goToView("goals"); });
+document.getElementById("home-coach-btn").addEventListener("click", function(){ goToView("coach"); });
+document.getElementById("menu-coach-btn").addEventListener("click", function(){ goToView("coach"); });
 document.getElementById("home-arsenal-btn").addEventListener("click", function(){ goToView("arsenal"); });
 document.getElementById("home-profile-btn").addEventListener("click", function(){ goToView("profile"); });
 document.getElementById("home-resume").addEventListener("click", function(){
@@ -5952,6 +6250,8 @@ function cleanGoals(src){
       type: g.type,
       target: (isFinite(t) && t >= 0) ? Math.min(t, def.tMax) : def.dT
     };
+    // the stretch goal sits on top of the average goal, which stays as it was set
+    if (g.type === "avg" && isFinite(Number(g.stretch)) && Number(g.stretch) > clean.target) clean.stretch = Math.min(300, Number(g.stretch));
     if (def.score) clean.score = (isFinite(s) && s >= 0) ? Math.min(s, def.sMax) : def.dS;
     out.push(clean);
   });
