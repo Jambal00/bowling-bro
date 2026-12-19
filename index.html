@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 17:04">
+<meta name="bb-version" content="2026-12-19 17:28">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -589,7 +589,7 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .co-nights { display: flex; gap: 8px; align-items: flex-end; margin: 10px 0 4px; } .co-nights > div { flex: 1; max-width: 48px; text-align: center; font-size: 11px; color: #5b5b5b; } .co-nights b { display: block; font-size: 12px; color: #1a1a1a; margin-bottom: 3px; } .co-nights div div { background: #e4dfd0; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; margin-bottom: 3px; } .co-nights i { display: block; width: 100%; background: var(--bar, #2f6fed); }
 .co-signs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; font-size: 12px; color: #5b5b5b; } .co-signs b { display: block; font-size: 20px; color: #1a1a1a; }
 .co-step { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin-top: 8px; } .co-step button { height: 52px; padding: 0; font-size: 24px; } .co-step output { text-align: center; font-size: 34px; font-weight: 800; }
-.co-h3 { margin: 18px 0 0; font-size: 15px; } .co-step + .small-link, .co-step ~ .small-link { min-height: 44px; font-size: 13px; color: #1a1a1a; text-decoration: underline; } .co-links { display: flex; flex-direction: column; gap: 8px; }
+.co-h3 { margin: 18px 0 0; font-size: 15px; } .co-step + .small-link, .co-step ~ .small-link { min-height: 44px; font-size: 13px; color: #1a1a1a; text-decoration: underline; } .goal-name .co-tag { margin-left: 2px; padding: 1px 7px; font-size: 11px; } .co-foot { margin: 4px 4px 12px; font-size: 14px; line-height: 1.45; color: var(--page-ink, #1a1a1a); } .co-links { display: flex; flex-direction: column; gap: 8px; }
 .co-text { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #1a1a1a; }
 .wr-top { margin-top: 2px; padding: 14px; border-radius: 10px; background: var(--page, #1f2a44); color: var(--page-ink, #ffffff); font-size: 13px; } .wr-top b { display: block; margin-top: 4px; font-size: 20px; line-height: 1.25; } .wr-top p { margin: 10px 0 0; font-size: 13px; color: inherit; }
 .wr-balls { display: flex; gap: 10px; margin-top: 12px; } .wr-balls span { box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--page-ink, #ffffff); color: var(--page, #1f2a44); } .wr-balls .wr-q { background: transparent; color: inherit; border: 2px dashed currentColor; }
@@ -2479,13 +2479,15 @@ function startCloud(){
   }, function(){ cloud.profileDoc = null; });
   cloud.goalsDoc = sbSingleDoc("bb_goals", uid);
   cloud.goalsDoc.onSnapshot(function(snap){
-    if (!snap.exists) return;
+    cloud.goalsLoaded = true;
+    if (!snap.exists){ coachRefresh(); return; }
     loadGoals(snap.data());
     useGoalsLeague(goalsLeague);
     state.goals = goalsBody();
     saveState();
     fillGoalInputs();
     renderHistory();
+    coachRefresh();
   }, function(){ cloud.goalsDoc = null; });
   cloud.col = sbSeriesCollection(uid);
   cloud.col.orderBy("savedAt", "desc").limit(500).onSnapshot(function(snap){
@@ -2502,7 +2504,7 @@ function startCloud(){
 }
 function stopCloud(why){
   sbUser = null;
-  cloud.col = null; cloud.profileDoc = null; cloud.goalsDoc = null; cloud.docs = []; cloud.profileLoaded = false;
+  cloud.col = null; cloud.profileDoc = null; cloud.goalsDoc = null; cloud.goalsLoaded = false; cloud.docs = []; cloud.profileLoaded = false;
   cloud.ready = true; cloud.why = why;
   renderHistory();
 }
@@ -4271,7 +4273,7 @@ var COACH_MIN_GAMES = 10;
 var COACH_LEVERS = {
   s78: { name: "7s and 8s", job: "sevens and eights", sub: "Spares after a 7 or 8, no splits", how: ["Aim at the front pin, a little to the side the others are on. Not at the middle of the group.", "Throw it straight, with your spare ball if you have one. A ball that's still hooking tends to chop one pin off the other.", "Pick your target before you step up, the same routine as your first ball."] },
   s9: { name: "Single pins", job: "single pins", sub: "Spares after a 9", how: ["Stand across from the pin: right-side pin, stand left. Left-side pin, stand right. Walk and throw at the pin.", "Throw it straight. A plastic ball won't curve away from a corner pin.", "Look at the arrow on the way to the pin, not at the pin."] },
-  gut: { name: "First ball on the lane", job: "", sub: "First balls in the gutter", how: ["Slow down on the approach. Most gutter balls are rushed.", "Pick an arrow and roll the ball over it.", "After a strike, take a breath and throw the same ball again."] },
+  gut: { name: "First ball on the lane", job: "", sub: "Gutter balls in 10 games", how: ["Slow down on the approach. Most gutter balls are rushed.", "Pick an arrow and roll the ball over it.", "After a strike, take a breath and throw the same ball again."] },
   strike: { name: "Strikes", job: "", sub: "On your first ball", how: ["Same spot, same speed, every time. Change one thing at a time.", "If you keep missing to one side, move your feet a board or two the way you missed and keep the same target.", "Watch where the ball hits the pins, not how many fall. A good hit that leaves one pin doesn't need fixing."] }
 };
 var coachCache = { key: "", c: null };
@@ -4298,6 +4300,15 @@ function coachGames(weeks){
     if (ok) out.push({ F: F, kind: kind, night: ni });
   }); });
   return out;
+}
+// made and left (or strikes and gutters out of frames), over any set of nights
+function coachTally(items, games){
+  var o = { s78: [0, 0], s9: [0, 0], gut: [0, 0], strike: [0, 0] }, G = games || coachGames((items || []).map(function(it){ return { it: it }; }));
+  G.forEach(function(g){ g.F.forEach(function(f, i){
+    var k = g.kind[i]; o.strike[1]++; o.gut[1]++; if (k === "x") o.strike[0]++; if (k === "gut") o.gut[0]++;
+    if (k === "s78" || k === "s9"){ o[k][1]++; if (f[0] + f[1] === 10) o[k][0]++; }
+  }); });
+  o.games = G.length; return o;
 }
 // what the bowler would average with these chances of fixing each kind of miss; seeded, so it never flickers
 function coachReplay(C, fix){
@@ -4326,13 +4337,11 @@ function coachData(){
   if (coachCache.key === key) { coachCache.c.l = d.l; return coachCache.c; }
   var C = { l: d.l, last: d.last, avg: d.st.avg, pins: d.st.pins, n: d.st.games.length, weeks: d.weeks, games: coachGames(d.weeks), memo: {}, mk: bowlerMarks(), st: d.st };
   C.ready = C.games.length >= COACH_MIN_GAMES;
-  C.first = []; var all = { s78: [0, 0], s9: [0, 0], gut: [0, 0], strike: [0, 0] }, by = {};
-  C.games.forEach(function(g){ var bn = by[g.night] = by[g.night] || { s78: [0, 0], s9: [0, 0], gut: [0, 0], strike: [0, 0], w: d.weeks[g.night] };
-    g.F.forEach(function(f, i){
-      var k = g.kind[i]; C.first.push(f[0]);
-      [all, bn].forEach(function(o){ o.strike[1]++; if (k === "x") o.strike[0]++; o.gut[1]++; if (k === "gut") o.gut[0]++; if (k === "s78" || k === "s9"){ o[k][1]++; if (f[0] + f[1] === 10) o[k][0]++; } });
-    }); });
-  C.all = all; C.nights = Object.keys(by).map(Number).sort(function(a, b){ return a - b; }).map(function(k){ return by[k]; });
+  C.first = []; C.games.forEach(function(g){ g.F.forEach(function(f){ C.first.push(f[0]); }); });
+  var all = C.all = coachTally(null, C.games), seen = {}; C.games.forEach(function(g){ seen[g.night] = 1; });
+  // strikes and single pins as Shot Stats and Your Goals count them, so every screen shows the same number
+  if (C.st.shots){ all.strike = [C.st.shots.strikes, C.st.shots.firstBalls]; all.s9 = [C.st.shots.singlePinMade, C.st.shots.singlePinOpportunities]; }
+  C.nights = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; }).map(function(n){ var t = coachTally(null, C.games.filter(function(g){ return g.night === n; })); t.w = d.weeks[n]; return t; });
   var sp = all.s78[1] + all.s9[1]; C.make = sp ? (all.s78[0] + all.s9[0]) / sp : 0.5;
   C.base = C.ready ? coachReplay(C, {}) : null;
   coachCache = { key: key, c: C }; return C;
@@ -4342,15 +4351,20 @@ function coachWeeksLeft(C){ var w = Number(C.l.weeks) || (inSheetLeague() && she
 // the average it takes from here to finish the season at t
 function coachNeed(C, t){ var left = coachWeeksLeft(C); if (left === null) return t; if (!left) return null; return (t * (C.n + left * 3) - C.pins) / (left * 3); }
 function coachFinish(C, pace){ var left = coachWeeksLeft(C); return !left ? pace : (C.pins + pace * left * 3) / (C.n + left * 3); }
+var COACH_GOAL = { s78: "s78Pct", s9: "singlePinPct", gut: "gutters", strike: "strikePct" };
+// one habit moved to a target: a rate, or for gutter balls the most in 10 games
+function coachAt(C, k, to){
+  var a = C.all[k], n = C.games.length, now = k === "gut" ? 10 * a[0] / n : a[1] ? a[0] / a[1] : 0, done = k === "gut" ? now <= to : now >= to - 1e-9;
+  return { k: k, now: now, to: to, done: done, fix: done ? 0 : k === "gut" ? 1 - to / now : (to - now) / (1 - now), per: done ? 0 : k === "gut" ? (now - to) / 10 : (to - now) * (k === "strike" ? 10 : a[1] / n) };
+}
 function coachLever(C, k, big){
-  var a = C.all[k], now = a[1] ? a[0] / a[1] : 0, to, f;
-  if (k === "gut"){ if (a[0] / C.games.length < 0.3) return null; to = big ? 0.25 : 0.5; return { k: k, now: a[0], n: C.games.length, to: to, fix: 1 - to, per: a[0] * (1 - to) / C.games.length }; }
-  if (k === "strike"){ to = Math.min(0.7, now + (big ? 0.06 : 0.04)); return { k: k, now: now, to: to, fix: (to - now) / (1 - now), per: (to - now) * 10 }; }
-  if (a[1] < 8) return null;
+  var x = coachAt(C, k, k === "gut" ? 0 : 1), now = x.now, to, f;
+  if (k === "gut"){ if (now < 3) return null; return coachAt(C, k, Math.max(1, Math.round(now * (big ? 0.25 : 0.5)))); }
+  if (k === "strike") return coachAt(C, k, Math.max(now, Math.min(0.7, Math.round(100 * (now + (big ? 0.06 : 0.04))) / 100)));
+  if (C.all[k][1] < 8) return null;
   f = big ? 0.6 : (now >= 0.6 ? 0.4 : 0.3);
   to = Math.min(k === "s9" ? 0.95 : 0.9, Math.round((now + (1 - now) * f) * 20) / 20);
-  if (to - now < 0.025) return null;
-  return { k: k, now: now, to: to, fix: (to - now) / (1 - now), per: (to - now) * a[1] / C.games.length };
+  return to - now < 0.025 ? null : coachAt(C, k, to);
 }
 // the habits that get this bowler to an average of t, spares first, then strikes
 function coachPlan(C, t, steady){
@@ -4368,6 +4382,9 @@ function coachPlan(C, t, steady){
     best = { use: used, pace: pace, res: res, need: need, big: big, ok: need === null || pace >= need - 0.5 };
     return best.ok;
   });
+  return coachShape(C, best);
+}
+function coachShape(C, best){
   // what's reached by the end of the spares, for step 1
   var f1 = {}, s1 = best.use.filter(function(x){ return x.k !== "strike"; }); s1.forEach(function(x){ f1[x.k] = x.fix; });
   best.one = s1; best.two = best.use.filter(function(x){ return x.k === "strike"; });
@@ -4379,6 +4396,37 @@ function coachPlan(C, t, steady){
   best.signs.push(["Opens a game", C.base.opens.toFixed(1), Math.min(best.res.opens, C.base.opens).toFixed(1)]);
   return best;
 }
+// the plan as it was saved: the targets stay put while the bowler closes in on them
+function coachSaved(C, list, g){
+  var fix = {}, use = [];
+  ["s78", "s9", "gut", "strike"].forEach(function(k){
+    var x = presetGoal(COACH_GOAL[k], list); if (!x || !(x.by === "coach" || isNum(x.coach))) return;
+    var t = x.by === "coach" ? x.target : x.coach, v = coachAt(C, k, k === "gut" ? t : t / 100), f = {}; f[k] = v.fix;
+    v.worth = v.done ? 0 : coachReplay(C, f).avg - C.base.avg; if (!v.done) fix[k] = v.fix; use.push(v);
+  });
+  if (!use.length) return null;
+  use.sort(function(a, b){ return (a.k === "strike") - (b.k === "strike") || b.worth - a.worth; });   // spares first, always
+  var res = coachReplay(C, fix), t = g.plan.aim || C.avg + 1, need = coachNeed(C, t);
+  return coachShape(C, { use: use, pace: C.avg + res.avg - C.base.avg, res: res, need: need === null ? t : need, big: false, ok: true });
+}
+// sets up the plan's shot goals the first time, and again when the goal changes or the plan is done
+function coachKeep(C, list, g, st){
+  var P = g.plan, saved = P ? coachSaved(C, list, g) : null;
+  var same = P && P.goal === g.target && P.stretch === (st || 0) && !(P.aim && C.avg >= P.aim) && !(saved && saved.use.every(function(x){ return x.done; }));
+  if (same) return saved ? { met: C.avg >= g.target, aim: P.aim || null, far: P.far || null, plan: saved } : null;
+  var T = coachTarget(C, g.target, st);
+  if (cloud.goalsDoc && !cloud.goalsLoaded) return T;   // the account's goals aren't here yet: show the plan, save it next time
+  for (var i = list.length - 1; i >= 0; i--){ if (list[i].by === "coach") list.splice(i, 1); else delete list[i].coach; }
+  T.plan.use.forEach(function(x){
+    var type = COACH_GOAL[x.k], own = presetGoal(type, list), t = x.k === "gut" ? x.to : Math.round(100 * x.to);
+    if (!own) list.push({ id: "g-" + type, type: type, target: t, by: "coach" });
+    else own.coach = t;   // the bowler's own goal stays as they set it, with Coach's step beside it
+  });
+  g.plan = { goal: g.target, stretch: st || 0, aim: T.aim || 0, far: T.far || 0 };
+  persistGoals(); if (editorGoals) fillGoalInputs(true);
+  return T;
+}
+function coachRefresh(){ if (!document.getElementById("view-coach").classList.contains("hidden")) renderCoach(); }
 // where the plan aims: the stretch once the goal is in hand, else the goal, or a first stop when it's a long way off
 function coachTarget(C, goal, stretch){
   var met = C.avg >= goal, t = met ? (stretch > C.avg ? stretch : null) : goal, p = coachPlan(C, t === null ? C.avg + 1 : t);
@@ -4411,10 +4459,10 @@ function coCard(holder, title){ var c = psAdd(holder, "div", "card"); if (title)
 function coSigns(c, plan){ var g = psAdd(c, "div", "co-signs"); plan.signs.forEach(function(q){ var d = psAdd(g, "div"); d.appendChild(document.createTextNode(q[0])); psAdd(d, "b", "", q[2]); d.appendChild(document.createTextNode((parseFloat(q[2]) < parseFloat(q[1]) ? "down from " : parseFloat(q[2]) > parseFloat(q[1]) ? "up from " : "now ") + q[1])); }); }
 function coLever(c, C, x, start){
   var L = COACH_LEVERS[x.k], r = psAdd(c, "div", "co-lev"), t = psAdd(r, "div"), nm = psAdd(t, "span"); psAdd(nm, "b", "", L.name); if (start) psAdd(nm, "span", "co-tag", "Start here");
-  psAdd(t, "span", "co-up", "+" + x.worth.toFixed(1) + " pins");
+  psAdd(t, "span", "co-up", x.done ? "✓ Done" : "+" + x.worth.toFixed(1) + " pins");
   if (x.k !== "gut") psAdd(psAdd(r, "div", "wr-trk"), "i").style.width = Math.min(100, 100 * x.now / x.to).toFixed(1) + "%";
-  var b = psAdd(r, "div", "co-sub"); psAdd(b, "span", "", coachEveryText(x)); var q = psAdd(b, "span");
-  if (x.k === "gut"){ psAdd(q, "b", "", x.now); q.appendChild(document.createTextNode(" in " + plural(x.n, "game"))); } else { psAdd(q, "b", "", coachPct(x.now)); q.appendChild(document.createTextNode(" now, goal " + coachPct(x.to))); }
+  var b = psAdd(r, "div", "co-sub"); psAdd(b, "span", "", x.done ? "Keep it there" : coachEveryText(x)); var q = psAdd(b, "span");
+  if (x.k === "gut"){ psAdd(q, "b", "", fmtNum(x.now)); q.appendChild(document.createTextNode(" in 10 games, goal " + fmtNum(x.to))); } else { psAdd(q, "b", "", coachPct(x.now)); q.appendChild(document.createTextNode(" now, goal " + coachPct(x.to))); }
   var h = psAdd(r, "details", "co-how"); psAdd(h, "summary", "", "How to work on it");
   var ol = psAdd(h, "ol"); L.how.forEach(function(z){ psAdd(ol, "li", "", z); });
   if (x.k !== "gut" && x.k !== "strike"){
@@ -4436,8 +4484,8 @@ function renderCoach(){
   var C = coachData(), g = coachGoal(), st = coachStretch(g), T = null, c;
   var open = function(){ openCoachGoal(); };
   if (!C.n){ c = coCard(body, "Coach"); psAdd(c, "p", "co-text", "Bowl a league night first. Once it's saved, Coach can help you set a goal and work toward it."); coachLinks(body); return; }
-  if (C.ready && g) T = coachTarget(C, g.target, st);
-  if (T){ var j = coachJob(C, T.plan.use[0]), b = psAdd(body, "div", "co-job"); psAdd(b, "span", "", "Next league night, one job"); psAdd(b, "b", "", j.t); psAdd(b, "p", "", j.s); }
+  if (C.ready && g) T = coachKeep(C, goalsFor(coachLeague()), g, st);
+  if (T){ var j = coachJob(C, T.plan.use.filter(function(x){ return !x.done; })[0] || T.plan.use[0]), b = psAdd(body, "div", "co-job"); psAdd(b, "span", "", "Next league night, one job"); psAdd(b, "b", "", j.t); psAdd(b, "p", "", j.s); }
   // where you are
   c = coCard(body); var h = psAdd(c, "div", "co-avg"); psAdd(h, "b", "", C.avg.toFixed(1)); psAdd(h, "span", "", "average"); if (g){ var cb = psAdd(h, "button", "", "Change goal"); cb.type = "button"; cb.addEventListener("click", open); }
   if (!g){
@@ -4472,8 +4520,9 @@ function renderCoach(){
       psAdd(c, "p", "card-note", (two ? "Once your " + (p.one.every(function(x){ return x.k !== "gut"; }) ? "spares are" : "first step is") + " there. " : "") + (T.aim ? "This is what it takes to reach " + fmtNum(T.aim) + "." : "")).style.marginTop = "4px";
       p.two.forEach(function(x){ coLever(c, C, x, !two); });
     }
-    c = coCard(body, "Signs it's working"); coSigns(c, p); psAdd(c, "p", "card-note", "Nothing to do here. These follow from the plan. Worked out from your " + C.games.length + " league games with frames.");
+    c = coCard(body, "Signs it's working"); coSigns(c, p); psAdd(c, "p", "card-note", "These follow from the plan. Worked out from your " + C.games.length + " league games with frames.");
   } else if (!C.ready) coachFromScores(body, C);
+  if (T) psAdd(body, "p", "co-foot", "Coach saved these as your shot goals. Change or remove them under All your goals.");
   coachLinks(body);
 }
 // without enough frames: what the scores alone can say, and how to get the rest
@@ -4521,18 +4570,19 @@ function renderCoachGoal(){
     var line = T.far ? T.far + " is a long way up from " + Math.round(C.avg) + " this season. Start with " + T.aim + "." : p.big ? "A big push. Everything has to get better, starting now." : tw && sp ? "Spares first, then a few more strikes." : tw ? "It comes down to strikes." : sp > 1 ? "No extra strikes needed." : "One habit gets you there.";
     var need = T.aim ? coachNeed(C, T.aim) : null, tx = psAdd(c, "p", "co-text"); psAdd(tx, "b", "", line); if (need && coachWeeksLeft(C)) tx.appendChild(document.createTextNode(" You'd average about " + Math.round(need) + " from here on."));
     var rows = psAdd(c, "div", "co-rows");
-    p.use.forEach(function(x){ var L = COACH_LEVERS[x.k], r = psAdd(rows, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", L.name); psAdd(a, "small", "", L.sub); var n = psAdd(r, "span", "co-n"); n.appendChild(document.createTextNode(x.k === "gut" ? x.now + " → " : coachPct(x.now) + " → ")); psAdd(n, "b", "", x.k === "gut" ? Math.round(x.now * x.to) : coachPct(x.to)); });
+    p.use.forEach(function(x){ var L = COACH_LEVERS[x.k], r = psAdd(rows, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", L.name); psAdd(a, "small", "", L.sub); var n = psAdd(r, "span", "co-n"); n.appendChild(document.createTextNode(x.k === "gut" ? fmtNum(x.now) + " → " : coachPct(x.now) + " → ")); psAdd(n, "b", "", x.k === "gut" ? fmtNum(x.to) : coachPct(x.to)); });
     psAdd(c, "h3", "co-h3", "Signs it's working"); coSigns(c, p);
     psAdd(c, "p", "card-note", "Worked out from your " + C.games.length + " league games with frames.");
   } else if (coachWeeksLeft(C)){
     c = coCard(body, "What it takes"); var rw = psAdd(c, "div", "co-rows"); var stop = met ? null : coachStop(C, D.goal); coNeedRow(rw, C, stop ? "First stop: " + stop : (met ? "Keep " : "Get to ") + D.goal, stop || D.goal); if (stop) psAdd(c, "p", "card-note", D.goal + " is a long way up from " + Math.round(C.avg) + " this season, so start with " + stop + "."); if (D.stretch && !stop && D.stretch > C.avg) coNeedRow(rw, C, "Stretch to " + D.stretch, D.stretch);
   }
-  var b = psAdd(body, "button", "primary full", C.ready ? "Use this plan" : "Save goal"); b.type = "button"; b.id = "coachgoal-save"; b.addEventListener("click", saveCoachGoal);
+  var b = psAdd(body, "button", "primary full", C.ready ? "Use this plan" : "Save goal"); b.type = "button"; b.id = "coachgoal-save"; if (C.ready) psAdd(body, "p", "co-foot", "Coach adds these as shot goals. Goals you set yourself stay as they are.").style.marginTop = "10px"; b.addEventListener("click", saveCoachGoal);
 }
 function saveCoachGoal(){
   var l = goalsFor(coachLeague()), g = presetGoal("avg", l), D = coachDraft;
   if (!g){ g = { id: "g-avg", type: "avg", target: D.goal }; l.unshift(g); }
   g.target = D.goal; if (D.stretch) g.stretch = D.stretch; else delete g.stretch;
+  delete g.plan;   // the plan is written fresh for the new goal
   persistGoals(); goToView("coach");
 }
 document.getElementById("coachgoal-back").addEventListener("click", function(){ goToView("coach"); });
@@ -6184,6 +6234,8 @@ var GOAL_TYPES = {
   strikePct:   { label: "Strike % of at least", score: false, targetLabel: "%", tMax: 100, dT: 40 },
   sparePct:    { label: "Spare % of at least", score: false, targetLabel: "%", tMax: 100, dT: 70 },
   singlePinPct:{ label: "Single-pin spare % of at least", score: false, targetLabel: "%", tMax: 100, dT: 90 },
+  s78Pct:      { label: "Spares after a 7 or 8, % of at least", score: false, targetLabel: "%", tMax: 100, dT: 70 },
+  gutters:     { label: "Gutter balls in 10 games, at most", score: false, targetLabel: "In 10 games", tMax: 100, dT: 2 },
   opens:       { label: "Open frames per game at most", score: false, targetLabel: "Per game", tMax: 10, dT: 2 }
 };
 // The ready-made goals offered on the Profile & Goals screen: one number each, blank = not set.
@@ -6195,7 +6247,9 @@ var GOAL_PRESETS = [
   { group: "Shot-by-shot goals", shots: true, note: "The detailed ones. Measured only on nights you score frame by frame in the app.", items: [
     { type: "strikePct", label: "Strike %", hint: "strikes per first ball" },
     { type: "sparePct", label: "Spare %", hint: "spares per chance" },
+    { type: "s78Pct", label: "7s and 8s spare %", hint: "after a 7 or 8, no splits" },
     { type: "singlePinPct", label: "Single-pin spare %" },
+    { type: "gutters", label: "Gutter balls in 10 games", hint: "first balls, at most" },
     { type: "opens", label: "Open frames per game", hint: "at most" } ] }
 ];
 var PRESET_TYPES = [];
@@ -6242,7 +6296,7 @@ function cleanGoals(src){
   else list = [];   // never saved any goals: start with none rather than someone else's targets
   var out = [];
   list.forEach(function(g, i){
-    if (!g || !GOAL_TYPES[g.type] || out.length >= 12) return;
+    if (!g || !GOAL_TYPES[g.type] || out.length >= 18) return;
     var def = GOAL_TYPES[g.type];
     var t = Number(g.target), s = Number(g.score);
     var clean = {
@@ -6252,6 +6306,10 @@ function cleanGoals(src){
     };
     // the stretch goal sits on top of the average goal, which stays as it was set
     if (g.type === "avg" && isFinite(Number(g.stretch)) && Number(g.stretch) > clean.target) clean.stretch = Math.min(300, Number(g.stretch));
+    // Coach's marks: goals it set up, its step on a goal the bowler set, and what the plan was for
+    if (g.by === "coach") clean.by = "coach";
+    if (typeof g.coach === "number" && isFinite(g.coach)) clean.coach = Math.max(0, Math.min(g.coach, def.tMax));
+    if (g.type === "avg" && g.plan && typeof g.plan === "object") clean.plan = { goal: Number(g.plan.goal) || 0, stretch: Number(g.plan.stretch) || 0, aim: Number(g.plan.aim) || 0, far: Number(g.plan.far) || 0 };
     if (def.score) clean.score = (isFinite(s) && s >= 0) ? Math.min(s, def.sMax) : def.dS;
     out.push(clean);
   });
@@ -6470,6 +6528,7 @@ function seasonStats(items){
   items.forEach(function(it){ if (hasFrameDetail(it.h)) shotGames = shotGames.concat(it.h.games.filter(function(g){ return g && g.frames; })); });
   s.shotGames = shotGames.length;
   s.shots = shotGames.length ? aggregateStats(shotGames) : null;
+  s.items = items;   // for the goals counted Coach's way
   return s;
 }
 function evalGoal(g, s){
@@ -6524,6 +6583,12 @@ function evalGoal(g, s){
     case "highSeries": return best(s.highSeries, "High series");
     case "strikePct": return shotShare("Strike %", s.shots && s.shots.strikes, s.shots && s.shots.firstBalls, "first balls");
     case "sparePct": return shotShare("Spare %", s.shots && s.shots.spares, s.shots && s.shots.spareOpportunities, "chances");
+    case "s78Pct": var t78 = coachTally(s.items); return shotShare("7s and 8s spare %", t78.s78[0], t78.s78[1], "chances");
+    case "gutters":
+      var tg = coachTally(s.items), gName = fmtNum(T) + " gutter " + (T === 1 ? "ball" : "balls") + " in 10 games or fewer";
+      if (!tg.games) return { name: gName, met: false, pending: true, fill: 0, detail: "No frame-by-frame games yet" };
+      var gr = 10 * tg.gut[0] / tg.games, okG = gr <= T;
+      return { name: gName, met: okG, fill: okG ? 1 : Math.min(1, T / gr), detail: fmtNum(gr) + " in 10 games · " + tg.gut[0] + " in " + plural(tg.games, "game") };
     case "singlePinPct": return shotShare("Single-pin spare %", s.shots && s.shots.singlePinMade, s.shots && s.shots.singlePinOpportunities, "single-pin leaves");
     case "opens":
       var oName = fmtNum(T) + " open " + (T === 1 ? "frame" : "frames") + " per game or fewer";
@@ -6549,12 +6614,13 @@ function goalRow(goal, s){
   var row = document.createElement("div"); row.className = "goal";
   var top = document.createElement("div"); top.className = "goal-top";
   var name = document.createElement("span"); name.className = "goal-name"; name.textContent = g.name;
+  if (goal.by === "coach"){ var ct = document.createElement("span"); ct.className = "co-tag"; ct.textContent = "Coach"; name.appendChild(document.createTextNode(" ")); name.appendChild(ct); }
   var badge = document.createElement("span"); badge.className = "goal-badge " + cls; badge.textContent = g.pending ? "No data yet" : (g.met ? "✓ On track" : "Not yet");
   top.appendChild(name); top.appendChild(badge);
   var bar = document.createElement("div"); bar.className = "goal-bar";
   var fill = document.createElement("div"); fill.className = "goal-fill " + cls; fill.style.width = Math.round(g.fill * 100) + "%";
   bar.appendChild(fill);
-  var detail = document.createElement("div"); detail.className = "goal-detail"; detail.textContent = g.detail;
+  var detail = document.createElement("div"); detail.className = "goal-detail"; detail.textContent = g.detail + (isNum(goal.coach) && !g.met ? " · Coach's step: " + fmtNum(goal.coach) + (goal.type === "gutters" ? "" : "%") : "");
   row.appendChild(top); row.appendChild(bar); row.appendChild(detail);
   return row;
 }
