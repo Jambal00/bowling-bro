@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 17:50">
+<meta name="bb-version" content="2026-12-19 18:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1462,7 +1462,8 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   </div>
   <div id="view-goals" class="hidden">
     <div id="goals-leagues"></div>
-    <p id="goals-summary" style="font-size:22px;font-weight:800;margin:2px 0 12px;"></p>
+    <p id="goals-summary" style="font-size:22px;font-weight:800;margin:2px 0 2px;"></p>
+    <p id="goals-next" style="font-size:14px;line-height:1.45;margin:0 0 12px;"></p>
     <div class="card" id="goals-card">
       <h2>Scoring goals</h2>
       <div id="goals-list"></div>
@@ -4354,6 +4355,7 @@ function coachData(){
   // strikes and single pins as Shot Stats and Your Goals count them, so every screen shows the same number
   if (C.st.shots){ all.strike = [C.st.shots.strikes, C.st.shots.firstBalls]; all.s9 = [C.st.shots.singlePinMade, C.st.shots.singlePinOpportunities]; }
   C.nights = Object.keys(seen).map(Number).sort(function(a, b){ return a - b; }).map(function(n){ var t = coachTally(null, C.games.filter(function(g){ return g.night === n; })); t.w = d.weeks[n]; return t; });
+  C.full = C.nights.filter(function(n){ return n.games >= 3; }).length;   // whole nights with frames: fewer than 5 says too little about series
   var sp = all.s78[1] + all.s9[1]; C.make = sp ? (all.s78[0] + all.s9[0]) / sp : 0.5;
   C.base = C.ready ? coachReplay(C, {}) : null;
   coachCache = { key: key, c: C }; return C;
@@ -4386,7 +4388,8 @@ function coachPlan(C, t, steady){
   var need = coachNeed(C, t), best = null; if (need === null) need = t;   // season over: aim the plan at next season
   (steady ? [false] : [false, true]).some(function(big){
     var L = ["s78", "s9", "gut"].map(function(k){ return coachLever(C, k, big); }).filter(Boolean);
-    L.forEach(function(x){ var f = {}; f[x.k] = x.fix; x.worth = coachReplay(C, f).avg - C.base.avg; });
+    L.forEach(function(x){ coachWorth(C, x); });
+    var up = coachUp(C, L); if (up) L.push(up);
     L = L.filter(function(x){ return x.worth >= 0.5; }).sort(function(a, b){ return b.worth - a.worth; });
     var st = coachLever(C, "strike", big); st.worth = coachReplay(C, { strike: st.fix }).avg - C.base.avg; L.push(st);
     var fix = {}, used = [], res = C.base, pace = C.avg;
@@ -4406,7 +4409,7 @@ function coachShape(C, best){
   best.pace1 = s1.length ? C.avg + coachReplay(C, f1).avg - C.base.avg : C.avg;
   var d = function(k){ return best.res[k] - C.base[k]; }, has = C.st.games.length;
   best.signs = [[C.mk.game + "+ games", psCount(C.st.games, C.mk.game) / has, d("game")]];
-  var ser = C.weeks.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }); if (ser.length >= 5 && best.res.series !== null && d("series") >= 0.03) best.signs.push([C.mk.series + "+ series", psCount(ser, C.mk.series) / ser.length, d("series")]);
+  var ser = C.weeks.filter(function(w){ return w.sc.length >= 3; }).map(function(w){ return w.total; }); if (ser.length >= 5 && C.full >= 5 && best.res.series !== null && d("series") >= 0.03) best.signs.push([C.mk.series + "+ series", psCount(ser, C.mk.series) / ser.length, d("series")]);
   best.signs = best.signs.map(function(q){ return [q[0], Math.round(100 * q[1]) + "%", Math.round(100 * Math.min(1, Math.max(q[1], q[1] + q[2]))) + "%"]; });
   best.signs.push(["Opens a game", C.base.opens.toFixed(1), Math.min(best.res.opens, C.base.opens).toFixed(1)]);
   return best;
@@ -4420,6 +4423,16 @@ function coachMore(C){
     if (k === "low" ? now - to < 1 : to - now < 0.025) return null;
     return coachWorth(C, coachAt(C, k, to));
   }).filter(function(x){ return x && x.worth >= 0.3; }).sort(function(a, b){ return b.worth - a.worth; });
+}
+// a secondary habit joins the plan when it's worth at least a pin more than any main one and recent nights still
+// show it, so one bad game can't set the focus
+function coachUp(C, mains){
+  var top = Math.max.apply(null, mains.map(function(x){ return x.worth; }).concat([0]));
+  return coachMore(C).filter(function(x){ 
+    if ((x.k !== "low" && x.k !== "cover") || x.worth < top + 1) return false;
+    var m = 0, a = 0, g = 0; C.nights.slice(-3).forEach(function(n){ m += n[x.k][0]; a += n[x.k][1]; g += n.games; });
+    return x.k === "low" ? 10 * m / g > x.to * 1.25 : !a || m / a < x.to;
+  })[0] || null;
 }
 function coachWorth(C, x){ var f = {}; f[x.k] = x.fix; x.worth = x.done ? 0 : coachReplay(C, f).avg - C.base.avg; return x; }
 // the ones saved as goals; one the bowler cleared stays gone
@@ -4437,9 +4450,9 @@ function coachPut(list, x){
 // the plan as it was saved: the targets stay put while the bowler closes in on them
 function coachSaved(C, list, g){
   var fix = {}, use = [];
-  ["s78", "s9", "gut", "strike"].forEach(function(k){
+  ["s78", "s9", "gut", "strike"].concat(g.plan.up ? [g.plan.up] : []).forEach(function(k){
     var x = presetGoal(COACH_GOAL[k], list); if (!x || !(x.by === "coach" || isNum(x.coach))) return;
-    var t = x.by === "coach" ? x.target : x.coach, v = coachAt(C, k, k === "gut" ? t : t / 100), f = {}; f[k] = v.fix;
+    var t = x.by === "coach" ? x.target : x.coach, v = coachAt(C, k, coachFew(k) ? t : t / 100), f = {}; f[k] = v.fix;
     v.worth = v.done ? 0 : coachReplay(C, f).avg - C.base.avg; if (!v.done) fix[k] = v.fix; use.push(v);
   });
   if (!use.length) return null;
@@ -4451,14 +4464,18 @@ function coachSaved(C, list, g){
 function coachKeep(C, list, g, st){
   var P = g.plan, saved = P ? coachSaved(C, list, g) : null;
   var same = P && P.goal === g.target && P.stretch === (st || 0) && !(P.aim && C.avg >= P.aim) && !(saved && saved.use.every(function(x){ return x.done; }));
+  // a plan from before a secondary goal could move up is written again if one should
+  if (same && P.more === 1){ if (coachUp(C, ["s78", "s9", "gut"].map(function(k){ return coachLever(C, k); }).filter(Boolean).map(function(x){ return coachWorth(C, x); }))) same = false; else P.more = 2; }
   // a plan from before there were secondary goals gets them once
-  if (same && !P.more && !(cloud.goalsDoc && !cloud.goalsLoaded)){ coachMore(C).forEach(function(x){ coachPut(list, x); }); P.more = 1; persistGoals(); if (editorGoals) fillGoalInputs(true); }
+  if (same && !P.more && !(cloud.goalsDoc && !cloud.goalsLoaded)){ coachMore(C).forEach(function(x){ coachPut(list, x); }); P.more = 2; persistGoals(); if (editorGoals) fillGoalInputs(true); }
   if (same) return saved ? { met: C.avg >= g.target, aim: P.aim || null, far: P.far || null, plan: saved } : null;
   var T = coachTarget(C, g.target, st);
   if (cloud.goalsDoc && !cloud.goalsLoaded) return T;   // the account's goals aren't here yet: show the plan, save it next time
   for (var i = list.length - 1; i >= 0; i--){ if (list[i].by === "coach") list.splice(i, 1); else delete list[i].coach; }
-  T.plan.use.concat(coachMore(C)).forEach(function(x){ coachPut(list, x); });
-  g.plan = { goal: g.target, stretch: st || 0, aim: T.aim || 0, far: T.far || 0, more: 1 };
+  var up = T.plan.use.filter(function(x){ return COACH_MORE.indexOf(x.k) >= 0; })[0];
+  T.plan.use.concat(coachMore(C).filter(function(x){ return !up || x.k !== up.k; })).forEach(function(x){ coachPut(list, x); });
+  g.plan = { goal: g.target, stretch: st || 0, aim: T.aim || 0, far: T.far || 0, more: 2 };
+  if (up) g.plan.up = up.k;
   persistGoals(); if (editorGoals) fillGoalInputs(true);
   return T;
 }
@@ -4482,26 +4499,28 @@ function coachEvery(per){   // "one more every 3 games"
   if (per > 0.6) return "two more every 3 games";
   return "one more every " + (Math.round(1 / per) <= 1 ? "game" : Math.round(1 / per) + " games");
 }
-function coachEveryText(x){ var t = x.k === "gut" ? (x.per >= 0.9 ? "about one fewer a game" : "one fewer every " + Math.round(1 / x.per) + " games") : coachEvery(x.per); return t.charAt(0).toUpperCase() + t.slice(1); }
+function coachEveryText(x){ var t = coachFew(x.k) ? (x.per >= 0.9 ? "about one fewer a game" : x.per >= 0.6 ? "two fewer every 3 games" : "one fewer every " + Math.round(1 / x.per) + " games") : coachEvery(x.per); return t.charAt(0).toUpperCase() + t.slice(1); }
+function coachInfo(k){ return COACH_LEVERS[k] || COACH_SMALL[k]; }
 function coachJob(C, x){
   var L = C.nights.slice(-3), m = 0, a = 0; L.forEach(function(n){ m += n[x.k][0]; a += n[x.k][1]; });
   var when = L.length > 1 ? "Last " + (L.length === 3 ? "three" : "two") + " nights: " : "Last night: ";
   if (x.k === "gut") return { t: "Keep every first ball on the lane", s: when + (m ? plural(m, "gutter ball") + "." : "none. Keep it up.") };
+  if (x.k === "low"){ var most = Math.max(1, Math.floor(x.to * 3 / 10)); return { t: "No more than " + most + " first " + (most === 1 ? "ball" : "balls") + " of 6 or less", s: when + m + ", about " + fmtNum(m / L.length) + " a night." }; }
   if (x.k === "strike") return { t: "Same spot, same speed, every first ball", s: when + m + " strikes in " + a + " frames." };
   var per = C.all[x.k][1] / C.nights.length, of = per >= 4.5 ? 5 : per >= 2.5 ? 3 : 2, k = Math.max(1, Math.round(x.to * of));
-  return { t: "Make " + (k === of ? "your first " + of : k + " of your first " + of) + " " + COACH_LEVERS[x.k].job, s: when + m + " of " + a + "." };
+  return { t: "Make " + (k === of ? "your first " + of : k + " of your first " + of) + " " + coachInfo(x.k).job, s: when + m + " of " + a + "." };
 }
 function coCard(holder, title){ var c = psAdd(holder, "div", "card"); if (title) psAdd(c, "h2", "", title); return c; }
 function coSigns(c, plan){ var g = psAdd(c, "div", "co-signs"); plan.signs.forEach(function(q){ var d = psAdd(g, "div"); d.appendChild(document.createTextNode(q[0])); psAdd(d, "b", "", q[2]); d.appendChild(document.createTextNode((parseFloat(q[2]) < parseFloat(q[1]) ? "down from " : parseFloat(q[2]) > parseFloat(q[1]) ? "up from " : "now ") + q[1])); }); }
 function coLever(c, C, x, start){
-  var L = COACH_LEVERS[x.k], r = psAdd(c, "div", "co-lev"), t = psAdd(r, "div"), nm = psAdd(t, "span"); psAdd(nm, "b", "", L.name); if (start) psAdd(nm, "span", "co-tag", "Start here");
+  var L = coachInfo(x.k), r = psAdd(c, "div", "co-lev"), t = psAdd(r, "div"), nm = psAdd(t, "span"); psAdd(nm, "b", "", L.name); if (start) psAdd(nm, "span", "co-tag", "Start here");
   psAdd(t, "span", "co-up", x.done ? "✓ Done" : "+" + x.worth.toFixed(1) + " pins");
-  if (x.k !== "gut") psAdd(psAdd(r, "div", "wr-trk"), "i").style.width = Math.min(100, 100 * x.now / x.to).toFixed(1) + "%";
+  if (!coachFew(x.k)) psAdd(psAdd(r, "div", "wr-trk"), "i").style.width = Math.min(100, 100 * x.now / x.to).toFixed(1) + "%";
   var b = psAdd(r, "div", "co-sub"); psAdd(b, "span", "", x.done ? "Keep it there" : coachEveryText(x)); var q = psAdd(b, "span");
-  if (x.k === "gut"){ psAdd(q, "b", "", fmtNum(x.now)); q.appendChild(document.createTextNode(" in 10 games, goal " + fmtNum(x.to))); } else { psAdd(q, "b", "", coachPct(x.now)); q.appendChild(document.createTextNode(" now, goal " + coachPct(x.to))); }
+  if (coachFew(x.k)){ psAdd(q, "b", "", fmtNum(x.now)); q.appendChild(document.createTextNode(" in 10 games, goal " + fmtNum(x.to))); } else { psAdd(q, "b", "", coachPct(x.now)); q.appendChild(document.createTextNode(" now, goal " + coachPct(x.to))); }
   var h = psAdd(r, "details", "co-how"); psAdd(h, "summary", "", "How to work on it");
   var ol = psAdd(h, "ol"); L.how.forEach(function(z){ psAdd(ol, "li", "", z); });
-  if (x.k !== "gut" && x.k !== "strike"){
+  if (x.k === "s78" || x.k === "s9"){
     var ns = C.nights.slice(-6).filter(function(n){ return n[x.k][1]; }), mx = Math.max.apply(null, ns.map(function(n){ return n[x.k][1]; })), w = psAdd(h, "div", "co-nights");
     ns.forEach(function(n){ var a = n[x.k], d = psAdd(w, "div"); psAdd(d, "b", "", a[0] + "/" + a[1]); var z = psAdd(d, "div"); z.style.height = Math.round(64 * a[1] / mx) + "px"; psAdd(z, "i").style.height = Math.round(64 * a[0] / mx) + "px"; d.appendChild(document.createTextNode(psDate(n.w.it.h).replace(/, \d+$/, ""))); });
     psAdd(h, "p", "card-note", "Made out of left, by league night.");
@@ -4509,8 +4528,8 @@ function coLever(c, C, x, start){
 }
 var COACH_SMALL = {
   count: { name: "Take the count", sub: "Can't get them all? Leave just one.", how: ["Pick the side with the most pins and make sure of those.", "Hitting 2 of 3 beats missing all 3. Right after a strike every pin counts twice, so that's four pins.", "On a split, take the sure pin. A spare try that misses both gets you nothing."] },
-  cover: { name: "Cover after a strike", sub: "Make the spare in the very next frame.", how: ["This is the spare that pays the most, because your second ball counts twice.", "Take an extra breath after a strike, then go through your spare routine as usual.", "Plain and straight at the pin. No hero shots."] },
-  low: { name: "Fewer low first balls", sub: "6 pins or less on the first ball.", how: ["Most of these come from pulling it or rushing. Ease off the speed and roll it over your mark.", "Miss the same way twice? Move your feet a little that way and keep the same mark.", "Aim for a solid hit, not a perfect one. A 7 or 8 leaves a spare you can make."] },
+  cover: { name: "Cover after a strike", job: "spares after a strike", sub: "Make the spare in the very next frame.", how: ["This is the spare that pays the most, because your second ball counts twice.", "Take an extra breath after a strike, then go through your spare routine as usual.", "Plain and straight at the pin. No hero shots."] },
+  low: { name: "Fewer low first balls", sub: "6 pins or less, in 10 games", how: ["Most of these come from pulling it or rushing. Ease off the speed and roll it over your mark.", "Miss the same way twice? Move your feet a little that way and keep the same mark.", "Aim for a solid hit, not a perfect one. A 7 or 8 leaves a spare you can make."] },
   tenth: { name: "Close out the 10th", sub: "Finish with a strike or a spare.", how: ["Any mark in the 10th earns you an extra ball.", "Treat it like any other frame: same spot, same speed.", "If the first ball isn't a strike, the spare is all that matters."] }
 };
 function coSmall(c, x){
@@ -4559,16 +4578,17 @@ function renderCoach(){
   if (T){
     var p = T.plan, end = Math.floor(coachFinish(C, p.pace1) + 0.2), two = p.two.length && p.one.length;
     if (p.one.length){
-      c = coCard(body, two ? "Step 1: " + (p.one.every(function(x){ return x.k !== "gut"; }) ? "make your spares" : "clean it up") : "How you get there");
+      c = coCard(body, two ? "Step 1: " + (p.one.every(function(x){ return !coachFew(x.k); }) ? "make your spares" : "clean it up") : "How you get there");
       psAdd(c, "p", "card-note", coachWeeksLeft(C) ? (T.met ? "Protects your " + fmtNum(g.target) + ". " : "") + "You'd finish the season around " + end + "." : "You'd be bowling at about " + Math.floor(p.pace1 + 0.2) + ".").style.marginTop = "4px";
       p.one.forEach(function(x, i){ coLever(c, C, x, !i); });
     }
     if (p.two.length){
       c = coCard(body, two ? "Step 2: strike a little more" : "Strike a little more");
-      psAdd(c, "p", "card-note", (two ? "Once your " + (p.one.every(function(x){ return x.k !== "gut"; }) ? "spares are" : "first step is") + " there. " : "") + (T.aim ? "This is what it takes to reach " + fmtNum(T.aim) + "." : "")).style.marginTop = "4px";
+      psAdd(c, "p", "card-note", (two ? "Once your " + (p.one.every(function(x){ return !coachFew(x.k); }) ? "spares are" : "first step is") + " there. " : "") + (T.aim ? "This is what it takes to reach " + fmtNum(T.aim) + "." : "")).style.marginTop = "4px";
       p.two.forEach(function(x){ coLever(c, C, x, !two); });
     }
     var more = g.plan && g.plan.more ? coachMoreSaved(C, goalsFor(coachLeague())) : coachMore(C);
+    more = more.filter(function(x){ return !p.use.some(function(y){ return y.k === x.k; }); });
     if (more.length){
       c = coCard(body, "Secondary goals"); psAdd(c, "p", "card-note", "These help on any night. Some overlap with your main goals, so don't add them up. Tap one for tips.").style.marginTop = "4px";
       more.forEach(function(x){ coSmall(c, x); });
@@ -4623,7 +4643,7 @@ function renderCoachGoal(){
     var line = T.far ? T.far + " is a long way up from " + Math.round(C.avg) + " this season. Start with " + T.aim + "." : p.big ? "A big push. Everything has to get better, starting now." : tw && sp ? "Spares first, then a few more strikes." : tw ? "It comes down to strikes." : sp > 1 ? "No extra strikes needed." : "One habit gets you there.";
     var need = T.aim ? coachNeed(C, T.aim) : null, tx = psAdd(c, "p", "co-text"); psAdd(tx, "b", "", line); if (need && coachWeeksLeft(C)) tx.appendChild(document.createTextNode(" You'd average about " + Math.round(need) + " from here on."));
     var rows = psAdd(c, "div", "co-rows");
-    p.use.forEach(function(x){ var L = COACH_LEVERS[x.k], r = psAdd(rows, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", L.name); psAdd(a, "small", "", L.sub); var n = psAdd(r, "span", "co-n"); n.appendChild(document.createTextNode(x.k === "gut" ? fmtNum(x.now) + " → " : coachPct(x.now) + " → ")); psAdd(n, "b", "", x.k === "gut" ? fmtNum(x.to) : coachPct(x.to)); });
+    p.use.forEach(function(x){ var L = coachInfo(x.k), r = psAdd(rows, "div", "co-row"), a = psAdd(r, "span"); psAdd(a, "b", "", L.name); psAdd(a, "small", "", L.sub); var n = psAdd(r, "span", "co-n"); n.appendChild(document.createTextNode(coachFew(x.k) ? fmtNum(x.now) + " → " : coachPct(x.now) + " → ")); psAdd(n, "b", "", coachFew(x.k) ? fmtNum(x.to) : coachPct(x.to)); });
     psAdd(c, "h3", "co-h3", "Signs it's working"); coSigns(c, p);
     psAdd(c, "p", "card-note", "Worked out from your " + C.games.length + " league games with frames.");
   } else if (coachWeeksLeft(C)){
@@ -6371,7 +6391,8 @@ function cleanGoals(src){
     // Coach's marks: goals it set up, its step on a goal the bowler set, and what the plan was for
     if (g.by === "coach") clean.by = "coach";
     if (typeof g.coach === "number" && isFinite(g.coach)) clean.coach = Math.max(0, Math.min(g.coach, def.tMax));
-    if (g.type === "avg" && g.plan && typeof g.plan === "object") clean.plan = { goal: Number(g.plan.goal) || 0, stretch: Number(g.plan.stretch) || 0, aim: Number(g.plan.aim) || 0, far: Number(g.plan.far) || 0, more: g.plan.more ? 1 : 0 };
+    if (g.type === "avg" && g.plan && typeof g.plan === "object") clean.plan = { goal: Number(g.plan.goal) || 0, stretch: Number(g.plan.stretch) || 0, aim: Number(g.plan.aim) || 0, far: Number(g.plan.far) || 0, more: Number(g.plan.more) || 0 };
+    if (clean.plan && (g.plan.up === "low" || g.plan.up === "cover")) clean.plan.up = g.plan.up;
     if (def.score) clean.score = (isFinite(s) && s >= 0) ? Math.min(s, def.sMax) : def.dS;
     out.push(clean);
   });
@@ -8588,8 +8609,12 @@ function renderGoalsPage(){
     sgList.appendChild(row);
   });
   var all = sc.concat(sg), met = 0;
-  all.forEach(function(goal){ var g = evalGoal(goal, s); if (g && !g.pending && g.met) met++; });
-  document.getElementById("goals-summary").textContent = all.length ? met + " of " + all.length + " on track" : "No goals yet";
+  // lead with the goal the bowler is nearest to, not a count of the ones still open
+  var near = null;
+  all.forEach(function(goal){ var g = evalGoal(goal, s); if (!g || g.pending) return; if (g.met) met++; else if (!near || g.fill > near.fill) near = g; });
+  var none0 = !all.length || !s.games.length || (!near && !met);
+  document.getElementById("goals-summary").textContent = !all.length ? "No goals yet" : none0 ? plural(all.length, "goal") + " set" : near ? "Closest: " + near.name.charAt(0).toLowerCase() + near.name.slice(1) : "Every goal on track";
+  document.getElementById("goals-next").textContent = none0 ? "" : near ? near.detail + (met ? ". " + plural(met, "other goal") + " on track." : ".") : "";
 }
 // ---------- trend chart ----------
 // One y-axis per view: Average, Scores, Consistency.
