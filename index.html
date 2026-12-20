@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 18:13">
+<meta name="bb-version" content="2026-12-19 19:15">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -282,8 +282,8 @@ label.btn-label.secondary { background: #fff; color: #2f6fed; border: 1px solid 
 .goal-preset label small { display: block; font-size: 11px; color: #6b6b6b; }
 .goal-preset input { width: 96px; flex: 0 0 96px; margin: 0; text-align: center; }
 .goal-badge.pending { background: #eeece2; color: #6b6b6b; }
-.menu-panel { position: absolute; right: 0; top: 40px; z-index: 20; background: #fff; border: 1px solid #d8d5c8; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); padding: 6px; display: flex; flex-direction: column; min-width: 210px; }
-.menu-panel button { border: none; background: none; text-align: left; padding: 11px 12px; font-size: 14px; border-radius: 8px; }
+.menu-panel { max-height: calc(100vh - 70px); overflow-y: auto; position: absolute; right: 0; top: 40px; z-index: 20; background: #fff; border: 1px solid #d8d5c8; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); padding: 6px; display: flex; flex-direction: column; min-width: 210px; }
+.menu-panel button { border: none; background: none; text-align: left; padding: 11px 12px; min-height: 44px; font-family: inherit; font-size: 15px; border-radius: 8px; } .menu-panel button.here { background: #f2f1ea; font-weight: 700; } .menu-panel hr { width: 100%; border: 0; border-top: 1px solid #e4e1d6; margin: 6px 0; }
 .menu-panel button:active { background: #f2f1ea; }
 .detail-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
 /* league sheet: Your League page and admin card */
@@ -962,14 +962,14 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <button id="menu-game-btn">Back to scoring</button>
         <button id="header-setup-btn">Bowl</button>
         <button id="menu-league-btn">Your Stats</button>
-        <button id="menu-team-btn" class="hidden">Team Stats</button>
         <button id="menu-coach-btn">Coach</button>
-        <button id="menu-goals-btn">Your Goals</button>
         <button id="menu-arsenal-btn">Your Arsenal</button>
+        <button id="menu-team-btn" class="hidden">Team Stats</button>
         <button id="header-profile-btn">Profile</button>
+        <hr />
+        <button id="menu-feedback-btn">Feedback</button>
         <button id="menu-install-btn">Add to Home Screen</button>
         <button id="menu-auth-btn">Sign in</button>
-        <button id="menu-feedback-btn">Feedback</button>
       </div>
     </div>
   </div>
@@ -1462,6 +1462,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div id="coachgoal-body"></div>
   </div>
   <div id="view-goals" class="hidden">
+    <div class="ps-top"><button type="button" id="goals-back">‹ Coach</button><h1>Your goals</h1><span></span></div>
     <div id="goals-leagues"></div>
     <p id="goals-summary" style="font-size:22px;font-weight:800;margin:2px 0 2px;"></p>
     <p id="goals-next" style="color:var(--page-ink, #1a1a1a);font-size:14px;line-height:1.45;margin:0 0 12px;"></p>
@@ -1621,15 +1622,13 @@ var views = ["home","setup","game","scores","photo","summary","history","season"
 function showView(name){
   views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("hidden", v!==name); });
   document.body.classList.toggle("in-game", name==="game");
-  document.getElementById("header-setup-btn").classList.toggle("hidden", name==="setup");
-  document.getElementById("header-profile-btn").classList.toggle("hidden", name==="profile");
-  document.getElementById("menu-home-btn").classList.toggle("hidden", name==="home");
-  document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
-  document.getElementById("menu-coach-btn").classList.toggle("hidden", name==="coach");
-  document.getElementById("menu-goals-btn").classList.toggle("hidden", name==="goals");
-  document.getElementById("menu-team-btn").classList.toggle("hidden", name==="league" || !inSheetLeague());
-  document.getElementById("menu-arsenal-btn").classList.toggle("hidden", name==="arsenal");
-  document.getElementById("menu-feedback-btn").classList.toggle("hidden", name==="feedback");
+  // the page you're on stays in the menu, marked; Your Goals and the goal picker belong to Coach, season pages to Your Stats
+  [["menu-home-btn", ["home"]], ["header-setup-btn", ["setup"]], ["menu-league-btn", ["history", "season"]], ["menu-coach-btn", ["coach", "coachgoal", "goals"]],
+   ["menu-arsenal-btn", ["arsenal"]], ["menu-team-btn", ["league"]], ["header-profile-btn", ["profile"]], ["menu-feedback-btn", ["feedback"]]].forEach(function(m){
+    var b = document.getElementById(m[0]), here = m[1].indexOf(name) >= 0;
+    b.classList.toggle("here", here); if (here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  document.getElementById("menu-team-btn").classList.toggle("hidden", !inSheetLeague());
   var onHome = name === "home";
   document.body.classList.toggle("on-home", onHome);
   document.documentElement.classList.toggle("on-home", onHome);
@@ -1637,7 +1636,6 @@ function showView(name){
   document.getElementById("home-bg").classList.toggle("hidden", !onHome);
   if (onHome){ loadHomeFonts(); renderHome(); }
   applyHomeTheme(); setTopColor(onHome);
-  document.getElementById("menu-league-btn").classList.toggle("hidden", name==="history");
   setPlaceLabel(name);
   if (name!=="game"){
     var labels = {home:"", setup:"Bowl", scores:"Game Scores", photo:"Photo Scoring", summary:"Series Summary", history:"Your Stats", season:"Your Stats", league:"Team Stats", coach:"Coach", coachgoal:"Coach", goals:"Your Goals", arsenal:"Your Arsenal", feedback:"Feedback", profile:"Profile"};
@@ -6035,7 +6033,7 @@ function openArsenal(){
 }
 document.getElementById("header-profile-btn").addEventListener("click", function(){ goToView("profile"); });
 document.getElementById("menu-home-btn").addEventListener("click", function(){ goToView("home"); });
-document.getElementById("menu-goals-btn").addEventListener("click", function(){ goToView("goals"); });
+document.getElementById("goals-back").addEventListener("click", function(){ goToView("coach"); });
 document.getElementById("menu-arsenal-btn").addEventListener("click", function(){ goToView("arsenal"); });
 document.getElementById("home-link").addEventListener("click", function(e){ e.preventDefault(); goToView("home"); });
 document.getElementById("setup-arsenal-link").addEventListener("click", function(){ goToView("arsenal"); });
