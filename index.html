@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 13:17">
+<meta name="bb-version" content="2026-12-22 13:22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -254,6 +254,23 @@ body:not(.on-home) #view-setup .preset-chip.selected { background: var(--nav); b
 .sm-txt b { font-size: 16px; color: #1a1a1a; }
 .sm-check { flex: 0 0 24px; height: 24px; border-radius: 12px; border: 2px solid #c9c3b2; box-sizing: border-box; }
 .sm-hero.on .sm-check, .sm-row.on .sm-check { border: 0; background: var(--icon, #2f6fed); box-shadow: inset 0 0 0 6px var(--icon, #2f6fed), inset 0 0 0 12px #fff; }
+/* photo steps (crop, read, pick, team, check): same look as the photo night screen */
+#view-photo .card > h2 { font-size: 20px; margin: 0 0 6px; color: #1a1a1a; }
+#view-photo .card .row button, #view-photo #pick-cancel { min-height: 52px; border-radius: 14px; font-size: 16px; font-weight: 600; background: #fff; border: 2px solid #e2dccb; color: #1a1a1a; }
+#view-photo .card .row button.primary { font-size: 17px; font-weight: 800; background: var(--nav, #2f6fed); border-color: var(--nav, #2f6fed); color: var(--nav-ink, #fff); }
+#view-photo .tp-row { background: #fffaf0; border: 2px solid #e2dccb; border-radius: 14px; padding: 10px 12px; }
+#view-photo .tp-row.on { border: 3px solid var(--icon, #2f6fed); background: #fffaf0; padding: 9px 11px; }
+#view-photo .tp-row.off { background: #f4f3ee; border: 2px dashed #d8d5c8; }
+#view-photo .tp-row .tp-tick { flex: 0 0 26px; width: 26px; height: 26px; border-radius: 13px; border: 2px solid #c9c3b2; background: #fff; color: #fff; font-size: 15px; font-weight: 800; line-height: 22px; }
+#view-photo .tp-row.on .tp-tick { background: var(--icon, #2f6fed); border-color: var(--icon, #2f6fed); }
+#view-photo .tp-row .tp-score { font-size: 24px; font-weight: 800; }
+#view-photo .tp-row .tp-link { color: var(--icon, #2f6fed); }
+#view-photo .tp-game button { background: #fffaf0; border: 2px solid #e2dccb; border-radius: 12px; color: #1a1a1a; }
+#view-photo .tp-game .tp-gn { font-size: 18px; }
+#view-photo .line-pick button { background: #fffaf0; border: 2px solid #e2dccb; border-radius: 14px; min-height: 56px; color: #1a1a1a; }
+#view-photo .line-pick button span:last-child { font-size: 22px; font-weight: 800; }
+#view-photo .read-wait .spin { border-color: #ece4d0; border-top-color: var(--icon, #2f6fed); }
+#team-pill { background: var(--nav, #1f4fb8); color: var(--nav-ink, #fff); border-radius: 14px; }
 /* photo night: one big Snap button, games filling in */
 .pn-title { font-size: 22px !important; margin: 0 !important; }
 .pn-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: #5b5b5b; margin: 4px 0 14px; }
