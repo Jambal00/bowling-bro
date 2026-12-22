@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-19 19:15">
+<meta name="bb-version" content="2026-12-22 12:18">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -202,6 +202,29 @@ button.preset-chip { color: #1a1a1a; }
 .radio-row label { display: flex; align-items: center; gap: 8px; font-size: 15px; color: #1a1a1a; margin: 0; cursor: pointer; }
 .radio-row input { width: 20px; height: 20px; margin: 0; accent-color: #2f6fed; }
 .radio-stack { flex-direction: column; gap: 12px; }
+/* league or practice: same switch as Your Stats */
+.bowl-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #efe9da; margin: 4px 0 14px; }
+.bowl-seg label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 40px; margin: 0; border-radius: 9px; font-size: 15px; font-weight: 600; color: #1a1a1a; cursor: pointer; }
+.bowl-seg label.on { background: var(--icon, #2f6fed); color: #fff; }
+.bowl-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+/* how you score: photo first */
+.sm-pick { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
+.sm-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.sm-hero { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #fffaf0; color: #1a1a1a; border: 2px solid #e2dccb; cursor: pointer; margin: 0; }
+.sm-hero.on { border: 3px solid var(--icon, #2f6fed); padding: 13px; }
+.sm-head { display: flex; align-items: center; gap: 12px; }
+.sm-ic-big { flex-basis: 48px !important; height: 48px !important; background: var(--icon, #2f6fed) !important; color: #fff; }
+.sm-hero .sm-txt b { font-size: 18px; }
+.sm-board { display: block; width: 100%; height: auto; background: #efe9da; border-radius: 8px; color: #c9a24a; font-family: inherit; }
+.sm-one { font-size: 13px; color: #5b5b5b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-other { margin: 6px 2px 0; font-size: 14px; font-weight: 600; color: inherit; }
+.sm-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border-radius: 14px; background: #fffaf0; color: #1a1a1a; border: 2px solid #e2dccb; cursor: pointer; margin: 0; }
+.sm-row.on { border: 3px solid var(--icon, #2f6fed); padding: 9px 13px; }
+.sm-ic { flex: 0 0 40px; height: 40px; border-radius: 12px; background: #efe9da; display: flex; align-items: center; justify-content: center; }
+.sm-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #5b5b5b; line-height: 1.35; }
+.sm-txt b { font-size: 16px; color: #1a1a1a; }
+.sm-check { flex: 0 0 24px; height: 24px; border-radius: 12px; border: 2px solid #c9c3b2; box-sizing: border-box; }
+.sm-hero.on .sm-check, .sm-row.on .sm-check { border: 0; background: var(--icon, #2f6fed); box-shadow: inset 0 0 0 6px var(--icon, #2f6fed), inset 0 0 0 12px #fff; }
 /* photo scoring */
 .file-pick { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 label.btn-label { display: block; text-align: center; padding: 12px; border-radius: 10px; font-size: 15px; cursor: pointer; margin: 0; }
@@ -981,9 +1004,9 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div class="card">
       <h2>Bowl</h2>
       <label id="setup-session-label">What are you bowling?</label>
-      <div class="radio-row" role="radiogroup" aria-labelledby="setup-session-label">
-        <label><input type="radio" name="setup-session-type" id="setup-type-league" value="league" checked /> League</label>
-        <label><input type="radio" name="setup-session-type" id="setup-type-practice" value="practice" /> Practice</label>
+      <div class="bowl-seg" role="radiogroup" aria-labelledby="setup-session-label">
+        <label id="seg-league"><input type="radio" name="setup-session-type" id="setup-type-league" value="league" checked /> League</label>
+        <label id="seg-practice"><input type="radio" name="setup-session-type" id="setup-type-practice" value="practice" /> Practice</label>
       </div>
       <div id="setup-league-wrap" class="hidden">
         <label id="setup-league-label">Which league?</label>
@@ -992,12 +1015,17 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       </div>
       <div id="setup-mode-wrap">
         <label id="setup-mode-label">How are you scoring tonight?</label>
-        <div class="radio-row radio-stack" role="radiogroup" aria-labelledby="setup-mode-label" style="margin-bottom:6px;">
-          <label><input type="radio" name="setup-score-mode" id="setup-mode-scores" value="scores" /> Game scores only</label>
-          <label><input type="radio" name="setup-score-mode" id="setup-mode-photo" value="photo" /> Scoreboard photo</label>
-          <label><input type="radio" name="setup-score-mode" id="setup-mode-frames" value="frames" checked /> Frame-by-frame</label>
+        <div class="sm-pick" role="radiogroup" aria-labelledby="setup-mode-label">
+          <label class="sm-hero" id="sm-photo"><input type="radio" name="setup-score-mode" id="setup-mode-photo" value="photo" checked />
+            <span class="sm-head"><span class="sm-ic sm-ic-big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><span class="sm-txt"><b>Snap the scoreboard</b><span>One photo after each game</span></span><span class="sm-check" aria-hidden="true"></span></span>
+            <svg class="sm-board" viewBox="0 0 280 78" aria-hidden="true"><rect x="8" y="10" width="50" height="52" fill="#fff" stroke="#1a1a1a"/><rect x="33" y="10" width="25" height="22" fill="none" stroke="#1a1a1a"/><text x="20" y="27" font-size="14" text-anchor="middle" fill="#1a1a1a"></text><text x="45" y="27" font-size="14" text-anchor="middle" font-weight="700" fill="#1a1a1a">X</text><text x="33" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#1a1a1a">20</text><rect x="60" y="10" width="50" height="52" fill="#fff" stroke="#1a1a1a"/><rect x="85" y="10" width="25" height="22" fill="none" stroke="#1a1a1a"/><text x="72" y="27" font-size="14" text-anchor="middle" fill="#1a1a1a">9</text><text x="97" y="27" font-size="14" text-anchor="middle" font-weight="700" fill="#1a1a1a">/</text><text x="85" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#1a1a1a">40</text><rect x="112" y="10" width="50" height="52" fill="#fff" stroke="#1a1a1a"/><rect x="137" y="10" width="25" height="22" fill="none" stroke="#1a1a1a"/><text x="124" y="27" font-size="14" text-anchor="middle" fill="#1a1a1a"></text><text x="149" y="27" font-size="14" text-anchor="middle" font-weight="700" fill="#1a1a1a">X</text><text x="137" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#1a1a1a">59</text><rect x="164" y="10" width="50" height="52" fill="#fff" stroke="#1a1a1a"/><rect x="189" y="10" width="25" height="22" fill="none" stroke="#1a1a1a"/><text x="176" y="27" font-size="14" text-anchor="middle" fill="#1a1a1a">8</text><text x="201" y="27" font-size="14" text-anchor="middle" font-weight="700" fill="#1a1a1a">1</text><text x="189" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#1a1a1a">68</text><rect x="216" y="10" width="50" height="52" fill="#fff" stroke="#1a1a1a"/><rect x="241" y="10" width="25" height="22" fill="none" stroke="#1a1a1a"/><text x="228" y="27" font-size="14" text-anchor="middle" fill="#1a1a1a"></text><text x="253" y="27" font-size="14" text-anchor="middle" font-weight="700" fill="#1a1a1a">X</text><text x="241" y="54" font-size="15" text-anchor="middle" font-weight="700" fill="#1a1a1a">98</text><path d="M2 16V2h14M262 2h16v14M2 62v14h14M262 76h16v-14" stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+            <span class="sm-one">Reads your strike %, spare %, opens and splits.</span>
+          </label>
+          <p class="sm-other">Other ways to score</p>
+          <label class="sm-row" id="sm-scores"><input type="radio" name="setup-score-mode" id="setup-mode-scores" value="scores" /><span class="sm-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10.5l1.5-1V15M12.5 10a1.3 1.3 0 0 1 2.4.6c0 1.2-2.6 2.4-2.6 4.4h2.8"/></svg></span><span class="sm-txt"><b>Just the scores</b><span>One number a game. Average only, no strike or spare %.</span></span><span class="sm-check" aria-hidden="true"></span></label>
+          <label class="sm-row" id="sm-frames"><input type="radio" name="setup-score-mode" id="setup-mode-frames" value="frames" /><span class="sm-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.2-2.3L5 15.5a1.5 1.5 0 0 1 2.5-1.7L9 15.5"/></svg></span><span class="sm-txt"><b>Tap every ball</b><span>Adds the pins you left and the ball you threw.</span></span><span class="sm-check" aria-hidden="true"></span></label>
         </div>
-        <p id="setup-mode-note" style="font-size:12px;color:#6b6b6b;margin:0 0 12px;line-height:1.4;"></p>
+        <p id="setup-mode-note" class="hidden"></p>
       </div>
       <label>Bowling center</label>
       <input type="text" id="setup-center" placeholder="Where you're bowling" />
@@ -1762,6 +1790,7 @@ document.getElementById("start-series-btn").addEventListener("click", function()
     showPhoto();
     return;
   }
+  state.scoreMode = "frames";
   state.night = null;
   state.photoNight = null;
   state.setupDone = true;
@@ -2684,6 +2713,8 @@ function applySessionType(){
   var practice = sessionType() === "practice";
   document.getElementById("setup-type-league").checked = !practice;
   document.getElementById("setup-type-practice").checked = practice;
+  document.getElementById("seg-league").classList.toggle("on", !practice);
+  document.getElementById("seg-practice").classList.toggle("on", practice);
   document.getElementById("save-history-btn").textContent = practice ? "Save to practice log" : "Save to season history";
   renderSetupLeagues();
 }
@@ -2756,7 +2787,12 @@ function buildSeriesDoc(){
 // ---------- game-scores-only nights ----------
 // A bowler can skip frame-by-frame tracking for a night and just enter each game's final score.
 // The night is saved after every score, so the season report keeps up as the night goes on.
-function scoreMode(){ return state.scoreMode === "scores" || state.scoreMode === "photo" ? state.scoreMode : "frames"; }
+// photo is the default; a frame-by-frame night already under way from before the default changed stays frames
+function scoreMode(){
+  var m = state.scoreMode;
+  if (m === "scores" || m === "photo" || m === "frames") return m;
+  return state.setupDone && !state.night && !state.photoNight ? "frames" : "photo";
+}
 function nightActive(){ return !!(state.setupDone && state.night && Array.isArray(state.night.scores)); }
 function todayIso(){ var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function nightDoc(){
@@ -3795,6 +3831,7 @@ document.getElementById("save-history-btn").addEventListener("click", function()
 });
 function resetSeries(){
   state.sessionType = "league"; state.sessionLeague = null;   // every new night starts on League; Practice is chosen each time
+  state.scoreMode = "photo";   // and on the scoreboard photo
   applySessionType();
   state.night = null;
   state.photoNight = null;
@@ -3897,6 +3934,7 @@ function updateSetupPrimaryButton(){
   document.getElementById("setup-mode-frames").checked = scoreMode() === "frames";
   document.getElementById("setup-mode-scores").checked = scoreMode() === "scores";
   document.getElementById("setup-mode-photo").checked = scoreMode() === "photo";
+  ["photo","scores","frames"].forEach(function(m){ document.getElementById("sm-" + m).classList.toggle("on", scoreMode() === m); });
 }
 document.getElementById("header-setup-btn").addEventListener("click", function(){
   var activeViewName = views.filter(function(v){ return !document.getElementById("view-"+v).classList.contains("hidden"); })[0];
