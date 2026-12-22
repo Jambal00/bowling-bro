@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 12:39">
+<meta name="bb-version" content="2026-12-22 12:47">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -207,6 +207,20 @@ button.preset-chip { color: #1a1a1a; }
 .bowl-seg label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 40px; margin: 0; border-radius: 9px; font-size: 15px; font-weight: 600; color: #1a1a1a; cursor: pointer; }
 .bowl-seg label.on { background: var(--icon, #2f6fed); color: #fff; }
 .bowl-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+/* Shot-By-Shot setup: its own short step after Start Bowling! */
+.sbs { display: flex; flex-direction: column; background: #fffaf0; color: #1a1a1a; border: 3px solid var(--icon, #2f6fed); border-radius: 16px; padding: 4px 14px; margin: 0 0 14px; }
+.sbs-h { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 8px; font-size: 17px; font-weight: 700; }
+.sbs-h span { font-size: 13px; font-weight: 400; color: #5b5b5b; }
+.sbs-sec { border-top: 1px solid #e2dccb; padding: 12px 0; }
+.sbs-sec h2 { font-size: 15px; margin: 0 0 6px; color: #1a1a1a; }
+.sbs-note { font-size: 12px; color: #5b5b5b; margin: 0 0 8px; line-height: 1.4; }
+.sbs .arsenal-list { margin-bottom: 8px; }
+.sbs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sbs-two select { margin-bottom: 0; }
+.sbs input, .sbs select { background: #fff; }
+#setup-sbs-back { display: block; margin: 0 0 10px; font-weight: 600; }
+#setup-sbs-back.hidden { display: none; }
+#setup-main > h2 { margin-bottom: 0; }
 /* how you score: photo first */
 #view-setup .sm-q { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 6px 0 8px; }
 .sm-pick { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
@@ -681,7 +695,7 @@ body:not(.on-home) .report-tabs { border-bottom-color: rgba(255,255,255,0.28); }
 body:not(.on-home) .hl-intro { color: var(--page-ink); opacity: 0.92; }
 body:not(.on-home) .report-tabs button { color: var(--page-ink); opacity: 0.72; }
 body:not(.on-home) .report-tabs button.selected { color: var(--page-ink); opacity: 1; border-bottom-color: var(--nav); }
-body:not(.on-home) #view-setup > div:not(.card) > label, body:not(.on-home) #goals-summary, body:not(.on-home) #save-status, body:not(.on-home) #profile-status, body:not(.on-home) #csv-status, body:not(.on-home) #view-scores > p, body:not(.on-home) #photo-home > p, body:not(.on-home) #new-series-btn { color: var(--page-ink) !important; opacity: 0.9; }
+body:not(.on-home) #view-setup > div:not(.card) > label, body:not(.on-home) #setup-extras > div > label, body:not(.on-home) #goals-summary, body:not(.on-home) #save-status, body:not(.on-home) #profile-status, body:not(.on-home) #csv-status, body:not(.on-home) #view-scores > p, body:not(.on-home) #photo-home > p, body:not(.on-home) #new-series-btn { color: var(--page-ink) !important; opacity: 0.9; }
 /* links and the red clear button that sit on the coloured page: page ink, underlined so they still read as links */
 body:not(.on-home) #view-history-link, body:not(.on-home) #wizard-rerun-btn, body:not(.on-home) #reset-series-btn { color: var(--page-ink) !important; text-decoration: underline; text-underline-offset: 3px; opacity: 0.92; }
 /* Home is one screen: hold it still (no drag, no bounce) */
@@ -1012,7 +1026,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
 
   <!-- SETUP VIEW -->
   <div id="view-setup">
-    <div class="card">
+    <div class="card" id="setup-main">
       <h2>Bowl</h2>
       <label id="setup-session-label">What are you bowling?</label>
       <div class="bowl-seg" role="radiogroup" aria-labelledby="setup-session-label">
@@ -1054,52 +1068,52 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
       <input type="text" id="setup-lanes" placeholder="e.g. 7 &amp; 8" />
     </div>
 
-    <div id="setup-frames-only">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;">
-        <h2 style="margin:0;">Arsenal for tonight</h2>
-        <button class="small-link" id="setup-arsenal-link" style="font-size:13px;font-weight:600;">Your Arsenal ›</button>
-      </div>
-      <p style="font-size:12px;color:#6b6b6b;margin:-4px 0 10px;line-height:1.4;">Tap the balls you brought tonight. <span id="arsenal-count"></span></p>
-      <div class="arsenal-list" id="arsenal-list"></div>
-      <div class="row">
-        <div><input type="text" id="arsenal-add-input" placeholder="Add a ball" /></div>
-        <div style="flex:0 0 auto;"><button id="arsenal-add-btn">Add</button></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Default balls</h2>
-      <label>Strike ball</label>
-      <select id="setup-strike-ball"></select>
-      <label>Spare ball</label>
-      <select id="setup-spare-ball"></select>
-    </div>
-
-    <div class="card">
-      <h2>Starting line</h2>
-      <div class="row">
-        <div>
-          <label>Feet</label>
-          <div class="nudge-group">
-            <button id="setup-feet-down">-</button>
-            <input type="number" id="setup-feet" value="20" min="1" max="39" />
-            <button id="setup-feet-up">+</button>
-          </div>
+    <button type="button" class="small-link hidden" id="setup-sbs-back">&lsaquo; Back to how you score</button>
+    <div id="setup-frames-only" class="sbs">
+      <div class="sbs-h">Shot-By-Shot setup<span>3 quick things before your first ball.</span></div>
+      <div class="sbs-sec">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 6px;">
+          <h2 style="margin:0;">Balls you brought</h2>
+          <button class="small-link" id="setup-arsenal-link" style="font-size:13px;font-weight:600;">Your Arsenal ›</button>
         </div>
-        <div>
-          <label>At the arrows</label>
-          <div class="nudge-group">
-            <button id="setup-arrow-down">-</button>
-            <input type="number" id="setup-arrow" value="12" min="1" max="39" />
-            <button id="setup-arrow-up">+</button>
-          </div>
+        <p class="sbs-note">Tap to add or leave out. <span id="arsenal-count"></span></p>
+        <div class="arsenal-list" id="arsenal-list"></div>
+        <div class="row">
+          <div><input type="text" id="arsenal-add-input" placeholder="Add a ball" /></div>
+          <div style="flex:0 0 auto;"><button id="arsenal-add-btn">Add</button></div>
         </div>
       </div>
-    </div>
-
+      <div class="sbs-sec">
+        <h2>Your usual balls</h2>
+        <div class="sbs-two">
+          <div><label for="setup-strike-ball">Strike ball</label><select id="setup-strike-ball"></select></div>
+          <div><label for="setup-spare-ball">Spare ball</label><select id="setup-spare-ball"></select></div>
+        </div>
+      </div>
+      <div class="sbs-sec">
+        <h2>Where you start</h2>
+        <div class="row">
+          <div>
+            <label>Feet</label>
+            <div class="nudge-group">
+              <button id="setup-feet-down">-</button>
+              <input type="number" id="setup-feet" value="20" min="1" max="39" />
+              <button id="setup-feet-up">+</button>
+            </div>
+          </div>
+          <div>
+            <label>At the arrows</label>
+            <div class="nudge-group">
+              <button id="setup-arrow-down">-</button>
+              <input type="number" id="setup-arrow" value="12" min="1" max="39" />
+              <button id="setup-arrow-up">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <button class="primary full" id="start-series-btn">Start Bowling!</button>
+    <div id="setup-extras">
     <div style="text-align:center;margin-top:10px;display:flex;justify-content:center;gap:16px;">
       <button class="small-link" id="view-history-link">See season history</button>
       <button class="small-link" id="reset-series-btn" style="color:#a33;">Clear games &amp; start fresh</button>
@@ -1107,6 +1121,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     <div style="display:flex;align-items:flex-start;justify-content:center;gap:8px;margin-top:18px;">
       <input type="checkbox" id="practice-toggle" style="width:16px;height:16px;margin:1px 0 0;flex:0 0 auto;" />
       <label for="practice-toggle" style="font-size:12px;color:#8a8a8a;margin:0;line-height:1.4;">Test mode: just trying out the app, so don't save anything to my league or practice history</label>
+    </div>
     </div>
   </div>
 
@@ -1655,6 +1670,7 @@ var curGameIdx = state.games.length ? state.games.length-1 : 0;
 var curFrame = 0, curBall = 0;
 var history = [];
 var returnView = null;
+var sbsStep = false;   // Bowl screen: true while on the Shot-By-Shot setup step
 
 // ---------- view switching ----------
 // The corner shows the app's name, except while a session is being scored, when it shows
@@ -1669,6 +1685,7 @@ function setPlaceLabel(viewName){
 }
 var views = ["home","setup","game","scores","photo","summary","history","season","league","coach","coachgoal","goals","arsenal","profile","feedback"];
 function showView(name){
+  if (name === "setup") sbsStep = false;
   views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("hidden", v!==name); });
   document.body.classList.toggle("in-game", name==="game");
   // the page you're on stays in the menu, marked; Your Goals and the goal picker belong to Coach, season pages to Your Stats
@@ -1782,6 +1799,7 @@ document.getElementById("setup-arrow-down").addEventListener("click", function()
 
 document.getElementById("start-series-btn").addEventListener("click", function(){
   document.getElementById("setup-center").dispatchEvent(new Event("input"));
+  if (!returnView && scoreMode() === "frames" && !sbsStep){ setSbsStep(true); return; }
   if (returnView){
     saveState();
     var target = returnView; returnView = null;
@@ -3936,6 +3954,8 @@ document.getElementById("reset-series-btn").addEventListener("click", function()
 });
 
 // ---------- header nav & export ----------
+function setSbsStep(on){ sbsStep = !!on; updateSetupPrimaryButton(); window.scrollTo(0, 0); }
+document.getElementById("setup-sbs-back").addEventListener("click", function(){ setSbsStep(false); });
 function updateSetupPrimaryButton(){
   var btn = document.getElementById("start-series-btn");
   if (returnView){
@@ -3943,8 +3963,15 @@ function updateSetupPrimaryButton(){
   } else {
     btn.textContent = "Start Bowling!";
   }
-  // the bag, default balls and starting line only matter when scoring frame by frame
-  document.getElementById("setup-frames-only").classList.toggle("hidden", scoreMode() !== "frames");
+  // the bag, default balls and starting line only matter when scoring frame by frame:
+  // their own step after Start Bowling!, or on the same page when changing them mid-night
+  if (returnView || scoreMode() !== "frames") sbsStep = false;
+  var sbs = sbsStep || (!!returnView && scoreMode() === "frames");
+  document.getElementById("setup-frames-only").classList.toggle("hidden", !sbs);
+  document.getElementById("setup-main").classList.toggle("hidden", sbsStep);
+  document.getElementById("setup-extras").classList.toggle("hidden", sbsStep);
+  document.getElementById("setup-sbs-back").classList.toggle("hidden", !sbsStep);
+  if (sbsStep && !returnView) btn.textContent = "Start Game 1";
   document.getElementById("setup-mode-note").textContent = {
     scores: "You'll type in each game's final score as the night goes on. Strike %, spare % and the other shot stats aren't tracked for this night.",
     photo: "After each game, snap or pick a photo of the lane scoreboard. Gives you strike %, spare %, opens and splits. Not which pins were left or which ball you threw.",
