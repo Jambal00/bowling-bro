@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 12:28">
+<meta name="bb-version" content="2026-12-22 12:39">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -219,6 +219,15 @@ button.preset-chip { color: #1a1a1a; }
 .sm-hero .sm-txt b { font-size: 18px; }
 .sm-board { display: block; width: 100%; height: auto; background: #efe9da; border-radius: 8px; color: #c9a24a; font-family: inherit; }
 .sm-one { font-size: 13px; color: #5b5b5b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-duo .sm-hero { padding: 12px; gap: 8px; }
+.sm-duo .sm-hero.on { padding: 11px; }
+.sm-duo .sm-head { position: relative; }
+.sm-duo .sm-ic, .sm-duo .sm-txt span { display: none; }
+.sm-duo .sm-txt { padding-right: 24px; }
+.sm-duo .sm-txt b { font-size: 15px; line-height: 1.2; }
+.sm-duo .sm-check { position: absolute; top: -4px; right: -4px; width: 22px; height: 22px; }
+.sm-duo .sm-one { white-space: normal; font-size: 12px; line-height: 1.35; }
 .sm-other { margin: 6px 2px 0; font-size: 14px; font-weight: 600; color: inherit; }
 .sm-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border-radius: 14px; background: #fffaf0; color: #1a1a1a; border: 2px solid #e2dccb; cursor: pointer; margin: 0; }
 .sm-row.on { border: 3px solid var(--icon, #2f6fed); padding: 9px 13px; }
@@ -1024,20 +1033,22 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
             <span class="sm-one">Reads your strike %, spare %, opens and splits.</span>
           </label>
           <p class="sm-other">Other ways to score</p>
+          <div class="sm-duo">
           <label class="sm-hero" id="sm-frames"><input type="radio" name="setup-score-mode" id="setup-mode-frames" value="frames" />
-            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.2-2.3L5 15.5a1.5 1.5 0 0 1 2.5-1.7L9 15.5"/></svg></span><span class="sm-txt"><b>Tap every ball</b><span>Tap the pins after every ball</span></span><span class="sm-check" aria-hidden="true"></span></span>
+            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.2-2.3L5 15.5a1.5 1.5 0 0 1 2.5-1.7L9 15.5"/></svg></span><span class="sm-txt"><b>Shot-By-Shot</b><span>Tap the pins after every ball</span></span><span class="sm-check" aria-hidden="true"></span></span>
             <svg class="sm-board" viewBox="0 0 280 78" aria-hidden="true"><circle cx="86" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="122" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="158" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="194" cy="12" r="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="104.0" cy="30" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="140.0" cy="30" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="176.0" cy="30" r="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="122" cy="48" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="158" cy="48" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="140.0" cy="66" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="230" cy="39" r="17" fill="none" stroke="currentColor" stroke-width="3"/><text x="230" y="45" font-size="17" font-weight="700" text-anchor="middle" fill="#1a1a1a">/</text><circle cx="40" cy="39" r="17" fill="none" stroke="#c9c3b2" stroke-width="2"/><text x="40" y="45" font-size="17" font-weight="700" text-anchor="middle" fill="#8a8577">X</text></svg>
-            <span class="sm-one">Tracks the pins you left and the ball you threw.</span>
+            <span class="sm-one">Pins left and the ball you threw.</span>
           </label>
           <label class="sm-hero" id="sm-scores"><input type="radio" name="setup-score-mode" id="setup-mode-scores" value="scores" />
-            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10.5l1.5-1V15M12.5 10a1.3 1.3 0 0 1 2.4.6c0 1.2-2.6 2.4-2.6 4.4h2.8"/></svg></span><span class="sm-txt"><b>Just the scores</b><span>Type one number a game</span></span><span class="sm-check" aria-hidden="true"></span></span>
+            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10.5l1.5-1V15M12.5 10a1.3 1.3 0 0 1 2.4.6c0 1.2-2.6 2.4-2.6 4.4h2.8"/></svg></span><span class="sm-txt"><b>Just Scores</b><span>Type one number a game</span></span><span class="sm-check" aria-hidden="true"></span></span>
             <svg class="sm-board" viewBox="0 0 280 78" aria-hidden="true"><text x="50" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 1</text><rect x="10" y="26" width="80" height="40" rx="7" fill="#fff" stroke="#c9c3b2" stroke-width="1.5"/><text x="50" y="53" font-size="18" font-weight="700" text-anchor="middle" fill="#1a1a1a">187</text><text x="140" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 2</text><rect x="100" y="26" width="80" height="40" rx="7" fill="#fff" stroke="#c9c3b2" stroke-width="1.5"/><text x="140" y="53" font-size="18" font-weight="700" text-anchor="middle" fill="#1a1a1a">203</text><text x="230" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 3</text><rect x="190" y="26" width="80" height="40" rx="7" fill="#fff" stroke="currentColor" stroke-width="2.5"/><line x1="230" y1="35" x2="230" y2="57" stroke="#1a1a1a" stroke-width="1.5"/></svg>
-            <span class="sm-one">Average only. No strike or spare %.</span>
+            <span class="sm-one">Easy, but no details.</span>
           </label>
+          </div>
         </div>
         <p id="setup-mode-note" class="hidden"></p>
       </div>
-      <label>Bowling center</label>
+      <label>Optional Bowling Center Info</label>
       <input type="text" id="setup-center" placeholder="Where you're bowling" />
       <label>Lanes (enter once you're assigned)</label>
       <input type="text" id="setup-lanes" placeholder="e.g. 7 &amp; 8" />
@@ -1088,7 +1099,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
     </div>
 
     </div>
-    <button class="primary full" id="start-series-btn">Start Game 1</button>
+    <button class="primary full" id="start-series-btn">Start Bowling!</button>
     <div style="text-align:center;margin-top:10px;display:flex;justify-content:center;gap:16px;">
       <button class="small-link" id="view-history-link">See season history</button>
       <button class="small-link" id="reset-series-btn" style="color:#a33;">Clear games &amp; start fresh</button>
@@ -3930,7 +3941,7 @@ function updateSetupPrimaryButton(){
   if (returnView){
     btn.textContent = "Save & back to " + (returnView === "scores" ? "your scores" : returnView === "photo" ? "your games" : returnView);
   } else {
-    btn.textContent = { scores: "Enter game scores", photo: "Add games from photos", frames: "Start Game 1" }[scoreMode()];
+    btn.textContent = "Start Bowling!";
   }
   // the bag, default balls and starting line only matter when scoring frame by frame
   document.getElementById("setup-frames-only").classList.toggle("hidden", scoreMode() !== "frames");
