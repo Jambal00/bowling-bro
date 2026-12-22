@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 12:18">
+<meta name="bb-version" content="2026-12-22 12:28">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -208,11 +208,13 @@ button.preset-chip { color: #1a1a1a; }
 .bowl-seg label.on { background: var(--icon, #2f6fed); color: #fff; }
 .bowl-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 /* how you score: photo first */
+#view-setup .sm-q { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 6px 0 8px; }
 .sm-pick { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
 .sm-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .sm-hero { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #fffaf0; color: #1a1a1a; border: 2px solid #e2dccb; cursor: pointer; margin: 0; }
 .sm-hero.on { border: 3px solid var(--icon, #2f6fed); padding: 13px; }
 .sm-head { display: flex; align-items: center; gap: 12px; }
+.sm-ic-mid { flex-basis: 48px !important; height: 48px !important; }
 .sm-ic-big { flex-basis: 48px !important; height: 48px !important; background: var(--icon, #2f6fed) !important; color: #fff; }
 .sm-hero .sm-txt b { font-size: 18px; }
 .sm-board { display: block; width: 100%; height: auto; background: #efe9da; border-radius: 8px; color: #c9a24a; font-family: inherit; }
@@ -1014,7 +1016,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <p class="lg-note" id="setup-league-note"></p>
       </div>
       <div id="setup-mode-wrap">
-        <label id="setup-mode-label">How are you scoring tonight?</label>
+        <label id="setup-mode-label" class="sm-q">How do you want to capture your scores?</label>
         <div class="sm-pick" role="radiogroup" aria-labelledby="setup-mode-label">
           <label class="sm-hero" id="sm-photo"><input type="radio" name="setup-score-mode" id="setup-mode-photo" value="photo" checked />
             <span class="sm-head"><span class="sm-ic sm-ic-big"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg></span><span class="sm-txt"><b>Snap the scoreboard</b><span>One photo after each game</span></span><span class="sm-check" aria-hidden="true"></span></span>
@@ -1022,8 +1024,16 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
             <span class="sm-one">Reads your strike %, spare %, opens and splits.</span>
           </label>
           <p class="sm-other">Other ways to score</p>
-          <label class="sm-row" id="sm-scores"><input type="radio" name="setup-score-mode" id="setup-mode-scores" value="scores" /><span class="sm-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10.5l1.5-1V15M12.5 10a1.3 1.3 0 0 1 2.4.6c0 1.2-2.6 2.4-2.6 4.4h2.8"/></svg></span><span class="sm-txt"><b>Just the scores</b><span>One number a game. Average only, no strike or spare %.</span></span><span class="sm-check" aria-hidden="true"></span></label>
-          <label class="sm-row" id="sm-frames"><input type="radio" name="setup-score-mode" id="setup-mode-frames" value="frames" /><span class="sm-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.2-2.3L5 15.5a1.5 1.5 0 0 1 2.5-1.7L9 15.5"/></svg></span><span class="sm-txt"><b>Tap every ball</b><span>Adds the pins you left and the ball you threw.</span></span><span class="sm-check" aria-hidden="true"></span></label>
+          <label class="sm-hero" id="sm-frames"><input type="radio" name="setup-score-mode" id="setup-mode-frames" value="frames" />
+            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V11m0 0a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.2-2.3L5 15.5a1.5 1.5 0 0 1 2.5-1.7L9 15.5"/></svg></span><span class="sm-txt"><b>Tap every ball</b><span>Tap the pins after every ball</span></span><span class="sm-check" aria-hidden="true"></span></span>
+            <svg class="sm-board" viewBox="0 0 280 78" aria-hidden="true"><circle cx="86" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="122" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="158" cy="12" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="194" cy="12" r="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="104.0" cy="30" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="140.0" cy="30" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="176.0" cy="30" r="8" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="1.5"/><circle cx="122" cy="48" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="158" cy="48" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="140.0" cy="66" r="8" fill="#fff" stroke="#b9b3a3" stroke-width="1.5"/><circle cx="230" cy="39" r="17" fill="none" stroke="currentColor" stroke-width="3"/><text x="230" y="45" font-size="17" font-weight="700" text-anchor="middle" fill="#1a1a1a">/</text><circle cx="40" cy="39" r="17" fill="none" stroke="#c9c3b2" stroke-width="2"/><text x="40" y="45" font-size="17" font-weight="700" text-anchor="middle" fill="#8a8577">X</text></svg>
+            <span class="sm-one">Tracks the pins you left and the ball you threw.</span>
+          </label>
+          <label class="sm-hero" id="sm-scores"><input type="radio" name="setup-score-mode" id="setup-mode-scores" value="scores" />
+            <span class="sm-head"><span class="sm-ic sm-ic-mid"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M8 10.5l1.5-1V15M12.5 10a1.3 1.3 0 0 1 2.4.6c0 1.2-2.6 2.4-2.6 4.4h2.8"/></svg></span><span class="sm-txt"><b>Just the scores</b><span>Type one number a game</span></span><span class="sm-check" aria-hidden="true"></span></span>
+            <svg class="sm-board" viewBox="0 0 280 78" aria-hidden="true"><text x="50" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 1</text><rect x="10" y="26" width="80" height="40" rx="7" fill="#fff" stroke="#c9c3b2" stroke-width="1.5"/><text x="50" y="53" font-size="18" font-weight="700" text-anchor="middle" fill="#1a1a1a">187</text><text x="140" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 2</text><rect x="100" y="26" width="80" height="40" rx="7" fill="#fff" stroke="#c9c3b2" stroke-width="1.5"/><text x="140" y="53" font-size="18" font-weight="700" text-anchor="middle" fill="#1a1a1a">203</text><text x="230" y="18" font-size="11" text-anchor="middle" fill="#6b6b6b">Game 3</text><rect x="190" y="26" width="80" height="40" rx="7" fill="#fff" stroke="currentColor" stroke-width="2.5"/><line x1="230" y1="35" x2="230" y2="57" stroke="#1a1a1a" stroke-width="1.5"/></svg>
+            <span class="sm-one">Average only. No strike or spare %.</span>
+          </label>
         </div>
         <p id="setup-mode-note" class="hidden"></p>
       </div>
