@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 13:22">
+<meta name="bb-version" content="2026-12-22 13:28">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -271,6 +271,12 @@ body:not(.on-home) #view-setup .preset-chip.selected { background: var(--nav); b
 #view-photo .line-pick button span:last-child { font-size: 22px; font-weight: 800; }
 #view-photo .read-wait .spin { border-color: #ece4d0; border-top-color: var(--icon, #2f6fed); }
 #team-pill { background: var(--nav, #1f4fb8); color: var(--nav-ink, #fff); border-radius: 14px; }
+/* Shot-By-Shot game screen: the theme's colours, not fixed blue and yellow */
+#view-game #confirm-btn { background: var(--nav, #2f6fed); border-color: var(--nav, #2f6fed); color: var(--nav-ink, #fff); font-weight: 800; border-radius: 12px; min-height: 50px; }
+#view-game #strike-spare-btn { background: #fffaf0; border: 3px solid var(--icon, #f2a900); color: #1a1a1a; font-weight: 800; border-radius: 12px; min-height: 50px; }
+#view-game #undo-btn { border-radius: 12px; min-height: 50px; }
+#view-game .frame-cell.current { border: 2px solid var(--icon, #2f6fed); background: #fffaf0; }
+#view-summary #save-history-btn { min-height: 58px; font-size: 19px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
 /* photo night: one big Snap button, games filling in */
 .pn-title { font-size: 22px !important; margin: 0 !important; }
 .pn-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: #5b5b5b; margin: 4px 0 14px; }
@@ -297,6 +303,9 @@ label.pn-snap { display: flex; align-items: center; justify-content: center; gap
 .pn-forgot { display: block; margin: 8px auto 0; font-size: 12px; font-weight: 400; color: #8a8577 !important; text-decoration: underline; }
 .pn-next.extra .pn-forgot { display: none; }
 .pn-score { margin-top: 10px; }
+.pn-score-lbl { font-size: 14px !important; font-weight: 700; color: #1a1a1a !important; margin: 0 0 6px !important; }
+#night-date-wrap { margin: -6px 0 12px; }
+#night-date-wrap.hidden, #night-tot.hidden { display: none; }
 .pn-score.hidden { display: none; }
 .pn-score-row { display: flex; gap: 8px; }
 .pn-score-row input { flex: 1; margin: 0; font-size: 20px; text-align: center; background: #fff; }
@@ -304,13 +313,13 @@ label.pn-snap { display: flex; align-items: center; justify-content: center; gap
 .pn-tot { display: flex; justify-content: space-between; border-top: 1px solid #ece9df; margin-top: 6px; padding-top: 12px; font-size: 14px; color: #5b5b5b; }
 .pn-tot.hidden { display: none; }
 .pn-tot b { font-size: 20px; color: #1a1a1a; margin-left: 6px; }
-#photo-done-btn { min-height: 58px; font-size: 19px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
-#photo-done-btn.hidden { display: none; }
+#photo-done-btn, #night-done-btn { min-height: 58px; font-size: 19px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
+#photo-done-btn.hidden, #night-done-btn.hidden { display: none; }
 .pn-note { font-size: 12px; text-align: center; margin: 12px 0 0; line-height: 1.4; }
 .pn-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; margin-top: 10px; font-size: 13px; }
-.pn-links a, .pn-links #photo-share-btn { color: var(--page-ink, #2b1d0e); font-size: 13px; text-decoration: underline; }
+.pn-links a, .pn-links #photo-share-btn, .pn-links #night-share-btn { color: var(--page-ink, #2b1d0e); font-size: 13px; text-decoration: underline; }
 .pn-links .small-link.cancel-tonight { margin: 0; white-space: nowrap; }
-.pn-links a, .pn-links #photo-share-btn { white-space: nowrap; }
+.pn-links a, .pn-links #photo-share-btn, .pn-links #night-share-btn { white-space: nowrap; }
 #night-done .nd-title { font-size: 20px; margin: 0; }
 #night-done .nd-sub { font-size: 13px; color: #5b5b5b; margin: 4px 0 12px; }
 #view-done .nd-share { min-height: 58px; font-size: 19px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
@@ -1273,30 +1282,23 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   <!-- SCORES-ONLY VIEW -->
   <div id="view-scores" class="hidden">
     <div class="mode-back-row"><button type="button" class="small-link mode-back">&lsaquo; Change scoring method</button></div>
-    <div class="card">
-      <h2 id="night-title">Tonight's scores</h2>
-      <p id="night-sub" style="font-size:12px;color:#6b6b6b;margin:-4px 0 10px;"></p>
-      <label for="night-date" style="text-align:center;">Date bowled</label>
-      <input type="date" id="night-date" class="date-field" style="margin-bottom:10px;" />
+    <div class="card pn-card">
+      <h2 id="night-title" class="pn-title">League night</h2>
+      <div class="pn-sub"><span id="night-sub"></span><button type="button" class="small-link" id="night-date-link">Change date</button></div>
+      <div id="night-date-wrap" class="hidden"><label for="night-date">Date bowled</label><input type="date" id="night-date" class="date-field" /></div>
       <div id="night-games"></div>
-      <div class="row" style="align-items:flex-end;margin-top:4px;">
-        <div><label for="night-add-input" id="night-add-label">Game 1 score</label><input type="number" id="night-add-input" inputmode="numeric" min="0" max="300" placeholder="0 to 300" style="margin-bottom:0;" /></div>
-        <div style="flex:0 0 auto;"><button class="primary" id="night-add-btn">Add game</button></div>
+      <div class="pn-next" id="night-next">
+        <label for="night-add-input" id="night-add-label" class="pn-score-lbl">Game 1 score</label>
+        <div class="pn-score-row"><input type="number" id="night-add-input" inputmode="numeric" min="0" max="300" placeholder="0 to 300" /><button type="button" class="primary" id="night-add-btn">Save</button></div>
       </div>
       <div id="night-clash" class="sheet-clash hidden"></div>
-      <p id="night-status" style="font-size:12px;color:#444;margin:10px 0 0;min-height:16px;line-height:1.4;"></p>
+      <p id="night-status" class="pn-status"></p>
+      <div id="night-later"></div>
+      <div class="pn-tot hidden" id="night-tot"><span>Series<b id="night-total"></b></span><span>Average<b id="night-avg"></b></span></div>
     </div>
-    <div class="card">
-      <div class="row">
-        <div><label>Series total</label><div id="night-total" class="stat-lg"></div></div>
-        <div><label>Average</label><div id="night-avg" class="stat-lg"></div></div>
-        <div><label>Games</label><div id="night-count" class="stat-lg"></div></div>
-      </div>
-    </div>
-    <button class="primary full" id="night-done-btn">Done for tonight</button>
-    <button class="full hidden" id="night-share-btn" style="margin-top:8px;">Share this session</button>
-    <p class="save-note" style="font-size:12px;color:#6b6b6b;text-align:center;margin:8px 0 0;line-height:1.4;">Each score is saved as you add it. You can close the app between games.</p>
-    <button type="button" class="small-link cancel-tonight" >Cancel tonight</button>
+    <button class="primary full hidden" id="night-done-btn">Done for tonight</button>
+    <p class="save-note pn-note">Each game saves as you add it, so you can close the app between games.</p>
+    <div class="pn-links"><button type="button" class="small-link hidden" id="night-share-btn">Share</button><button type="button" class="small-link cancel-tonight">Cancel tonight</button></div>
   </div>
 
   <!-- NIGHT SAVED: after Done for tonight -->
@@ -1432,7 +1434,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
         <div></div>
       </div>
     </div>
-    <button class="primary full" id="save-history-btn">Save to season history</button>
+    <button class="primary full" id="save-history-btn">Done for tonight</button>
     <p id="save-status" style="font-size:12px;color:#6b6b6b;text-align:center;margin:8px 0 0;min-height:15px;"></p>
     <button class="full" id="summary-share-btn" style="margin-top:8px;">Share this session</button>
     <div style="text-align:center;margin-top:10px;">
@@ -2393,6 +2395,9 @@ function isSplitLeave(standingIndices){
   }
   return false;
 }
+// a league night is always three games: Done for tonight waits for Game 3; practice can end any time
+var LEAGUE_GAMES = 3;
+function nightReady(k){ return sessionType() === "practice" ? k >= 1 : k >= LEAGUE_GAMES; }
 function computeGameStats(g){
   // a game entered as just its score (photo forgotten): counts for pins, adds no shot stats
   if (!g.frames || !g.frames.length) return { finalScore: g.finalScore || 0, strikes: 0, firstBalls: 0, frameCount: 0, spareOpportunities: 0, spares: 0, opens: 0, singlePinOpportunities: 0, singlePinMade: 0, splitOpportunities: 0, splitsLeft: 0 };
@@ -2832,7 +2837,7 @@ function applySessionType(){
   document.getElementById("setup-type-practice").checked = practice;
   document.getElementById("seg-league").classList.toggle("on", !practice);
   document.getElementById("seg-practice").classList.toggle("on", practice);
-  document.getElementById("save-history-btn").textContent = practice ? "Save to practice log" : "Save to season history";
+  document.getElementById("save-history-btn").textContent = "Done for tonight";
   renderSetupLeagues();
 }
 // Bowl: "Which league?" only when two or more leagues are active. Defaults to the league bowled
@@ -2961,44 +2966,56 @@ function showNight(){
   renderNight();
   showView("scores");
 }
+var nightEditIdx = null;
 function renderNight(){
   var n = state.night, practice = sessionType() === "practice";
-  document.getElementById("night-title").textContent = practice ? "Practice scores" : "Tonight's scores";
-  document.getElementById("night-sub").textContent = [practice ? "Practice session" : nightLeagueName(), state.center, state.lanes ? "Lanes " + state.lanes : ""].filter(Boolean).join(" · ");
+  document.getElementById("night-title").textContent = practice ? "Practice" : nightLeagueName();
+  var p = n.date.split("-"), d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  document.getElementById("night-sub").textContent = [d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), state.center, state.lanes ? "Lanes " + state.lanes : ""].filter(Boolean).join(" · ");
   var dateEl = document.getElementById("night-date");
   dateEl.max = todayIso(); dateEl.value = n.date;
   var list = document.getElementById("night-games"); list.innerHTML = "";
   n.scores.forEach(function(sc, idx){
-    var row = document.createElement("div"); row.className = "row"; row.style.alignItems = "flex-end";
-    var w = document.createElement("div");
-    var l = document.createElement("label"); l.textContent = "Game " + (idx + 1); l.setAttribute("for", "night-game-" + idx);
-    var inp = document.createElement("input"); inp.type = "number"; inp.id = "night-game-" + idx;
-    inp.min = "0"; inp.max = "300"; inp.setAttribute("inputmode", "numeric"); inp.value = sc;
-    inp.addEventListener("change", function(){
-      var v = cleanScore(inp.value);
-      if (v === null){ inp.value = n.scores[idx]; return; }   // not a valid score: put the old one back
-      n.scores[idx] = v; inp.value = v;
-      renderNightTotals(); saveNight();
-    });
-    w.appendChild(l); w.appendChild(inp);
-    var rw = document.createElement("div"); rw.style.flex = "0 0 auto";
-    var rm = document.createElement("button"); rm.textContent = "Remove"; rm.style.cssText = "color:#a33;margin-bottom:10px;";
-    rm.addEventListener("click", function(){ n.scores.splice(idx, 1); renderNight(); saveNight(); });
-    rw.appendChild(rm);
-    row.appendChild(w); row.appendChild(rw);
+    var row = document.createElement("div"); row.className = "pn-row";
+    var nm = document.createElement("span"); nm.className = "pn-n"; nm.textContent = "Game " + (idx + 1);
+    var v = document.createElement("span"); v.className = "pn-sc"; v.textContent = sc;
+    var sp = document.createElement("span"); sp.className = "pn-m";
+    var act = document.createElement("span"); act.className = "pn-act";
+    var ed = document.createElement("button"); ed.type = "button"; ed.textContent = "Edit";
+    ed.addEventListener("click", function(){ nightEditIdx = idx; renderNight(); var i = document.getElementById("night-add-input"); i.value = n.scores[idx]; i.focus(); });
+    var rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "Remove";
+    rm.addEventListener("click", function(){ if (!confirm("Remove Game " + (idx + 1) + " (" + sc + ")?")) return; n.scores.splice(idx, 1); nightEditIdx = null; renderNight(); saveNight(); });
+    act.appendChild(ed); act.appendChild(rm);
+    row.appendChild(nm); row.appendChild(v); row.appendChild(sp); row.appendChild(act);
     list.appendChild(row);
   });
   renderClash("night");
-  document.getElementById("night-add-label").textContent = "Game " + (n.scores.length + 1) + " score";
+  var k = n.scores.length, gn = nightEditIdx === null ? k + 1 : nightEditIdx + 1;
+  document.getElementById("night-add-label").textContent = "Game " + gn + " score";
+  document.getElementById("night-add-btn").textContent = nightEditIdx === null ? "Save" : "Update";
+  document.getElementById("night-next").classList.toggle("extra", !practice && k >= 3 && nightEditIdx === null);
+  var later = document.getElementById("night-later"); later.innerHTML = "";
+  for (var i = k + 1; i < (practice ? 0 : 3); i++){
+    var r = document.createElement("div"); r.className = "pn-row later";
+    r.innerHTML = "<span class=\"pn-n\">Game " + (i + 1) + "</span><span>After Game " + i + "</span>";
+    later.appendChild(r);
+  }
   renderNightTotals();
 }
 function renderNightTotals(){
   var sc = state.night.scores, total = 0;
   sc.forEach(function(x){ total += x; });
   document.getElementById("night-share-btn").classList.toggle("hidden", !sc.length);
-  document.getElementById("night-total").textContent = sc.length ? total : "—";
-  document.getElementById("night-avg").textContent = sc.length ? (total / sc.length).toFixed(1) : "—";
-  document.getElementById("night-count").textContent = sc.length;
+  document.getElementById("night-tot").classList.toggle("hidden", !sc.length);
+  document.getElementById("night-total").textContent = sc.length ? total : "";
+  document.getElementById("night-avg").textContent = sc.length ? (total / sc.length).toFixed(1) : "";
+  document.getElementById("night-done-btn").classList.toggle("hidden", !nightReady(sc.length));
+}
+document.getElementById("night-date-link").addEventListener("click", showNightDate);
+function showNightDate(){
+  document.getElementById("night-date-wrap").classList.remove("hidden");
+  var el = document.getElementById("night-date"); el.focus();
+  try { if (el.showPicker) el.showPicker(); } catch (e) {}
 }
 // a bowling score is a whole number from 0 to 300; anything else is rejected
 function cleanScore(raw){
@@ -3009,7 +3026,9 @@ function cleanScore(raw){
 function nightAdd(){
   var inp = document.getElementById("night-add-input"), v = cleanScore(inp.value);
   if (v === null){ document.getElementById("night-status").textContent = "Enter a score from 0 to 300."; return; }
-  state.night.scores.push(v);
+  document.getElementById("night-status").textContent = "";
+  if (nightEditIdx === null) state.night.scores.push(v); else state.night.scores[nightEditIdx] = v;
+  nightEditIdx = null;
   inp.value = "";
   renderNight(); saveNight();
 }
@@ -3108,7 +3127,7 @@ function renderPhoto(){
   document.getElementById("photo-total").textContent = k ? total : "";
   document.getElementById("photo-avg").textContent = k ? (total / k).toFixed(1) : "";
   var done = document.getElementById("photo-done-btn");
-  done.classList.toggle("hidden", !k);
+  done.classList.toggle("hidden", !nightReady(k));
   document.getElementById("photo-share-btn").classList.toggle("hidden", !k);
 }
 document.getElementById("photo-date-link").addEventListener("click", showPhotoDate);
@@ -3982,24 +4001,33 @@ document.getElementById("save-history-btn").addEventListener("click", function()
   var statusEl = document.getElementById("save-status");
   if (state.practice){ statusEl.textContent = "Test mode is on, so this was not saved. Turn it off in Setup to save for real."; return; }
   if (!state.games.length){ statusEl.textContent = "Nothing to save yet."; return; }
+  var played = state.games.filter(function(g){ return g.complete; }).length;
+  if (!nightReady(played)){ statusEl.textContent = "League nights are " + LEAGUE_GAMES + " games. Finish Game " + (played + 1) + " first, or Cancel tonight to throw this night away."; return; }
   var doc = buildSeriesDoc();
   saveState();
   if (!cloud.col){
     saveSeriesLocal(doc);
-    statusEl.textContent = "Saved on this device only (account storage isn't available in this view).";
+    endFramesNight(doc);
     return;
   }
   savingSeries = true;
   statusEl.textContent = "Saving…";
   cloud.col.doc(doc.id).set(doc).then(function(){
     savingSeries = false;
-    statusEl.textContent = doc.type === "practice" ? "Saved to your practice log." : "Saved to your season history.";
+    statusEl.textContent = "";
+    endFramesNight(doc);
   }, function(){
     savingSeries = false;
     saveSeriesLocal(doc);
     statusEl.textContent = "Couldn't reach account storage, so this series was saved on this device only. Tap Save again later to retry.";
   });
 });
+// a Shot-By-Shot night, saved: clear it like a new series, then the same Night saved screen as photo and score nights
+function endFramesNight(doc){
+  var practice = doc.type === "practice";
+  resetSeries();
+  showNightDone(withSavedExtras(doc), practice);
+}
 function resetSeries(){
   state.sessionType = "league"; state.sessionLeague = null;   // every new night starts on League; Practice is chosen each time
   state.scoreMode = "photo";   // and on the scoreboard photo
@@ -6144,7 +6172,7 @@ function renderClash(mode){
   b.addEventListener("click", function(){ resolveClash(mode, c); });
   box.appendChild(b);
   var a = document.createElement("a"); a.href = "#"; a.textContent = "Wrong date? Change it.";
-  a.addEventListener("click", function(e){ e.preventDefault(); if (mode === "photo") showPhotoDate(); else document.getElementById("night-date").focus(); });
+  a.addEventListener("click", function(e){ e.preventDefault(); if (mode === "photo") showPhotoDate(); else showNightDate(); });
   box.appendChild(a);
   return true;
 }
