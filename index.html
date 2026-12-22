@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 12:47">
+<meta name="bb-version" content="2026-12-22 12:52">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -220,7 +220,8 @@ button.preset-chip { color: #1a1a1a; }
 .sbs input, .sbs select { background: #fff; }
 #setup-sbs-back { display: block; margin: 0 0 10px; font-weight: 600; }
 #setup-sbs-back.hidden { display: none; }
-#setup-main > h2 { margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#setup-main .bowl-seg { margin-top: 0; }
 /* how you score: photo first */
 #view-setup .sm-q { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 6px 0 8px; }
 .sm-pick { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
@@ -1027,8 +1028,7 @@ body.home-theme-sweater.on-home .header .place.brand { background: rgba(211,185,
   <!-- SETUP VIEW -->
   <div id="view-setup">
     <div class="card" id="setup-main">
-      <h2>Bowl</h2>
-      <label id="setup-session-label">What are you bowling?</label>
+      <span id="setup-session-label" class="sr-only">League or practice</span>
       <div class="bowl-seg" role="radiogroup" aria-labelledby="setup-session-label">
         <label id="seg-league"><input type="radio" name="setup-session-type" id="setup-type-league" value="league" checked /> League</label>
         <label id="seg-practice"><input type="radio" name="setup-session-type" id="setup-type-practice" value="practice" /> Practice</label>
