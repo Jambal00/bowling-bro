@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 12:52">
+<meta name="bb-version" content="2026-12-22 12:56">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -205,7 +205,7 @@ button.preset-chip { color: #1a1a1a; }
 /* league or practice: same switch as Your Stats */
 .bowl-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #efe9da; margin: 4px 0 14px; }
 .bowl-seg label { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 40px; margin: 0; border-radius: 9px; font-size: 15px; font-weight: 600; color: #1a1a1a; cursor: pointer; }
-.bowl-seg label.on { background: var(--icon, #2f6fed); color: #fff; }
+.bowl-seg label.on { background: var(--nav, #2f6fed); color: var(--nav-ink, #fff); }
 .bowl-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 /* Shot-By-Shot setup: its own short step after Start Bowling! */
 .sbs { display: flex; flex-direction: column; background: #fffaf0; color: #1a1a1a; border: 3px solid var(--icon, #2f6fed); border-radius: 16px; padding: 4px 14px; margin: 0 0 14px; }
@@ -222,6 +222,9 @@ button.preset-chip { color: #1a1a1a; }
 #setup-sbs-back.hidden { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #setup-main .bowl-seg { margin-top: 0; }
+/* Bowl: every filled button in the theme's one button colour, and Start Bowling! the biggest */
+body:not(.on-home) #view-setup .preset-chip.selected { background: var(--nav); border-color: var(--nav); color: var(--nav-ink); }
+#view-setup #start-series-btn { min-height: 58px; font-size: 19px; font-weight: 800; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
 /* how you score: photo first */
 #view-setup .sm-q { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 6px 0 8px; }
 .sm-pick { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 14px; }
@@ -230,7 +233,7 @@ button.preset-chip { color: #1a1a1a; }
 .sm-hero.on { border: 3px solid var(--icon, #2f6fed); padding: 13px; }
 .sm-head { display: flex; align-items: center; gap: 12px; }
 .sm-ic-mid { flex-basis: 48px !important; height: 48px !important; }
-.sm-ic-big { flex-basis: 48px !important; height: 48px !important; background: var(--icon, #2f6fed) !important; color: #fff; }
+.sm-ic-big { flex-basis: 48px !important; height: 48px !important; background: var(--nav, #2f6fed) !important; color: var(--nav-ink, #fff); }
 .sm-hero .sm-txt b { font-size: 18px; }
 .sm-board { display: block; width: 100%; height: auto; background: #efe9da; border-radius: 8px; color: #c9a24a; font-family: inherit; }
 .sm-one { font-size: 13px; color: #5b5b5b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
