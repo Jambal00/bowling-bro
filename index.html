@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f2f1ea">
 <!-- release marker: changed on every release, so open copies of the app can tell a newer one is out -->
-<meta name="bb-version" content="2026-12-22 13:28">
+<meta name="bb-version" content="2026-12-22 13:33">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -702,6 +702,16 @@ body:not(.on-home) #view-history > .row button.primary { background: var(--nav);
 .ss-head .ss-key { grid-column: 1 / 3; justify-content: flex-start; } .ss-head .ss-pace { box-sizing: border-box; border: 1px solid var(--bar, #2f6fed); } .ss-fc .ss-row { grid-template-columns: 60px minmax(0, 1fr) 66px 54px; }
 .ss-story { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: #1a1a1a; }
 /* Coach */
+/* Coach, mid-night */
+.co-tonight { background: #fffaf0; border: 3px solid var(--icon, #2f6fed); border-radius: 16px; color: #1a1a1a; }
+.co-t-k { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #5b5b5b; font-weight: 700; }
+.co-t-so { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 10px; } .co-t-so b { font-size: 30px; } .co-t-so span { font-size: 14px; color: #5b5b5b; }
+.co-t-gs { display: flex; gap: 6px; margin-bottom: 12px; } .co-t-gs span { flex: 1; text-align: center; border-radius: 10px; padding: 6px 0; background: #fff; border: 1.5px solid #e2dccb; }
+.co-t-gs small { display: block; font-size: 12px; color: #5b5b5b; } .co-t-gs b { font-size: 20px; } .co-t-gs .nx { border: 2px dashed var(--icon, #2f6fed); }
+.co-t-need { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #ece4d0; }
+.co-t-need b { display: block; font-size: 15px; } .co-t-need small { font-size: 12px; color: #5b5b5b; }
+.co-t-v { font-size: 28px; font-weight: 800; } .co-t-v.ok { color: #2d6a2b; }
+.co-t-job { border-top: 1px solid #ece4d0; padding-top: 10px; margin-top: 2px; } .co-t-job b { display: block; font-size: 16px; margin: 4px 0 2px; } .co-t-job p { margin: 0; font-size: 13px; color: #5b5b5b; line-height: 1.4; } .co-t-job p.co-t-prog { color: #2d6a2b; font-weight: 600; }
 .co-job { border-radius: 14px; padding: 16px; margin-bottom: 12px; background: #fdf3d6; color: #1a1a1a; } .co-job span { display: block; font-size: 13px; font-weight: 600; color: #6b4d0c; } .co-job b { display: block; font-size: 21px; line-height: 1.25; margin-top: 3px; } .co-job p { margin: 6px 0 0; font-size: 14px; color: inherit; }
 .co-avg { display: flex; align-items: baseline; gap: 8px; } .co-avg b { font-size: 34px; line-height: 1.1; } .co-avg span { flex: 1; font-size: 14px; color: #5b5b5b; } .co-avg button { border: 0; background: transparent; padding: 0 2px; min-height: 44px; font-family: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; color: #1a1a1a; }
 .co-trk { position: relative; height: 12px; border-radius: 6px; background: #eeeae0; margin: 12px 0 8px; } .co-trk i { position: absolute; left: 0; top: 0; height: 12px; border-radius: 6px; background: var(--bar, #2f6fed); } .co-trk .co-mk { width: 3px; height: 20px; top: -4px; margin-left: -1px; border-radius: 2px; background: #1f2a44; } .co-trk .co-st { width: 0; background: transparent; border-radius: 0; border-left: 3px dashed #6b5a30; }
@@ -4799,13 +4809,73 @@ function coNeedRow(box, C, title, t, plain){
   psAdd(a, "small", "", left === null ? plain || (t > C.avg ? (t - C.avg).toFixed(1) + " pins to go." : "") : "About " + Math.round(need * 3) + " a night, " + plural(left, "night") + " left");
   if (left !== null){ var n = psAdd(r, "span", "co-n"); psAdd(n, "b", "", Math.ceil(need - 0.3)); psAdd(n, "small", "", "from here"); }
 }
+// ---------- Coach mid-night: a Tonight card that follows the night as games come in ----------
+function tonightNight(){
+  if (photoActive()) return { id: state.photoNight.id, games: state.photoNight.games.map(function(g){ return { sc: g.finalScore, F: g.frames && g.frames.length ? g.frames.map(frameNumeric) : null }; }) };
+  if (nightActive()) return { id: state.night.id, games: state.night.scores.map(function(v){ return { sc: v, F: null }; }) };
+  if (state.setupDone && state.games.length){
+    var gs = state.games.filter(function(g){ return g.complete; }).map(function(g){ return { sc: g.finalScore, F: g.frames.map(frameNumeric) }; });
+    return { id: state.savedSeriesId, games: gs, live: state.games.length > gs.length };
+  }
+  return null;
+}
+// tonight's count for Coach's job, from the knocked-down numbers (photo and Shot-By-Shot games have them)
+function tonightJob(k, games){
+  var made = 0, of = 0, n = 0;
+  games.forEach(function(g){ if (!g.F) return; n++; g.F.forEach(function(f){ var a = f[0]; if (!isNum(a)) return;
+    if (k === "strike"){ of++; if (a === 10) made++; }
+    else if (k === "s9"){ if (a === 9){ of++; if (f[1] === 1) made++; } }
+    else if (k === "s78"){ if (a === 7 || a === 8){ of++; if (a + (f[1] || 0) === 10) made++; } }
+    else if (k === "gut"){ of++; if (a === 0) made++; }
+    else if (k === "low"){ of++; if (a <= 6) made++; }
+  }); });
+  if (!n || !of) return null;
+  if (k === "strike") return "Tonight: " + made + " strikes in " + of + " frames";
+  if (k === "s9") return "Tonight: " + made + " of " + of + " single pins";
+  if (k === "s78") return "Tonight: " + made + " of " + of + " spares after 7s and 8s";
+  if (k === "gut") return "Tonight: " + plural(made, "gutter ball");
+  if (k === "low") return "Tonight: " + made + " first balls of 6 or less";
+  return null;
+}
+function coachTonight(body, C, g, st, T){
+  var N = tonightNight(); if (!N || sessionType() !== "league") return false;
+  var sc = N.games.map(function(x){ return x.sc; }), k = sc.length, S = sum(sc), G = LEAGUE_GAMES;
+  var c = psAdd(body, "div", "card co-tonight");
+  psAdd(c, "div", "co-t-k", "Tonight · " + nightLeagueName());
+  var so = psAdd(c, "div", "co-t-so");
+  if (k){ psAdd(so, "b", "", String(S)); psAdd(so, "span", "", "after " + plural(k, "game") + " · " + (S / k).toFixed(1) + " average"); }
+  else psAdd(so, "span", "", N.live ? "Game 1 under way" : "No games in yet");
+  var gs = psAdd(c, "div", "co-t-gs");
+  for (var i = 0; i < Math.max(G, k + (k < G ? 0 : 0)); i++){ var cell = psAdd(gs, "span", i === k ? "nx" : ""); psAdd(cell, "small", "", "Game " + (i + 1)); psAdd(cell, "b", "", i < k ? String(sc[i]) : i === k ? "?" : "–"); }
+  // the series tonight that keeps each goal on pace: tonight's games left out of the season so far, then even pace to the end
+  if (g && C.n && k < G){
+    var inC = N.id && C.weeks.some(function(w){ return w.it && w.it.h && w.it.h.id === N.id; });
+    var P0 = C.pins - (inC ? S : 0), N0 = C.n - (inC ? k : 0), left = coachWeeksLeft(C), after = left === null ? null : Math.max(0, inC ? left : left - 1);
+    var row = function(label, sub, t){
+      var per = after === null ? t : (t * (N0 + G + after * 3) - P0) / (G + after * 3), need = Math.ceil((per * G - S) / (G - k) - 1e-9);
+      var r = psAdd(c, "div", "co-t-need"), l = psAdd(r, "span"); psAdd(l, "b", "", label); psAdd(l, "small", "", sub);
+      var ok = need <= (k ? S / k : C.avg);
+      psAdd(r, "span", "co-t-v" + (ok ? " ok" : ""), need <= 0 ? "✓" : need > 300 ? "—" : String(need));
+    };
+    var nx = "Game " + (k + 1) + (G - k > 1 ? "–" + G : "");
+    row(nx + " for your goal", fmtNum(g.target) + " average" + (G - k > 1 ? " · each game" : ""), g.target);
+    if (st) row(nx + " for your stretch", fmtNum(st) + " average" + (G - k > 1 ? " · each game" : ""), st);
+  }
+  if (T){
+    var x = T.plan.use.filter(function(y){ return !y.done; })[0] || T.plan.use[0], j = coachJob(C, x), jb = psAdd(c, "div", "co-t-job");
+    psAdd(jb, "div", "co-t-k", "Tonight's one job"); psAdd(jb, "b", "", j.t);
+    var p = tonightJob(x.k, N.games); psAdd(jb, "p", p ? "co-t-prog" : "", p || j.s);
+  }
+  return true;
+}
 function renderCoach(){
   var body = document.getElementById("coach-body"); body.innerHTML = "";
   var C = coachData(), g = coachGoal(), st = coachStretch(g), T = null, c;
   var open = function(){ openCoachGoal(); };
-  if (!C.n){ c = coCard(body, "Coach"); psAdd(c, "p", "co-text", "Bowl a league night first. Once it's saved, Coach can help you set a goal and work toward it."); coachLinks(body); return; }
+  if (!C.n){ coachTonight(body, C, null, null, null); c = coCard(body, "Coach"); psAdd(c, "p", "co-text", "Bowl a league night first. Once it's saved, Coach can help you set a goal and work toward it."); coachLinks(body); return; }
   if (C.ready && g) T = coachKeep(C, goalsFor(coachLeague()), g, st);
-  if (T){ var j = coachJob(C, T.plan.use.filter(function(x){ return !x.done; })[0] || T.plan.use[0]), b = psAdd(body, "div", "co-job"); psAdd(b, "span", "", "Next league night, one job"); psAdd(b, "b", "", j.t); psAdd(b, "p", "", j.s); }
+  var tonight = coachTonight(body, C, g, st, T);
+  if (T && !tonight){ var j = coachJob(C, T.plan.use.filter(function(x){ return !x.done; })[0] || T.plan.use[0]), b = psAdd(body, "div", "co-job"); psAdd(b, "span", "", "Next league night, one job"); psAdd(b, "b", "", j.t); psAdd(b, "p", "", j.s); }
   // where you are
   c = coCard(body); var h = psAdd(c, "div", "co-avg"); psAdd(h, "b", "", C.avg.toFixed(1)); psAdd(h, "span", "", "average"); if (g){ var cb = psAdd(h, "button", "", "Change goal"); cb.type = "button"; cb.addEventListener("click", open); }
   if (!g){
